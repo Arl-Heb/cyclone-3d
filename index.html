@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Twist it up: a Cyclone ice block 3D concept (unofficial)</title>
+  <meta name="description" content="An unofficial 3D design concept for the Streets Cyclone ice block. Unwind it, stand in the storm and take a bite.">
+  <!-- Personal project using a real brand, so search engines are asked to leave it out -->
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1595e6">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3CclipPath id=%22a%22%3E%3Crect x=%2219%22 y=%223%22 width=%2226%22 height=%2243%22 rx=%228%22/%3E%3C/clipPath%3E%3C/defs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23ffe01a%22/%3E%3Crect x=%2228%22 y=%2240%22 width=%228%22 height=%2221%22 rx=%224%22 fill=%22%23c99a56%22/%3E%3Cg clip-path=%22url(%23a)%22%3E%3Crect x=%2219%22 y=%223%22 width=%2226%22 height=%2243%22 fill=%22%238fc31f%22/%3E%3Cpath stroke=%22%23dc0d24%22 stroke-width=%227%22 d=%22M15 1 49 9M15 16 49 24M15 31 49 39M15 46 49 54%22/%3E%3C/g%3E%3C/svg%3E" type="image/svg+xml">
+  <noscript><style>#loader, .needs-3d { display: none !important; } #poster { display: block !important; }</style></noscript>
+</head>
+<body>
+  <a class="skip" href="#inside">Skip the 3D intro</a>
+  <!-- 3D scene, with a still picture for devices that can't run it -->
+  <div id="stage" aria-hidden="true">
+    <canvas id="c"></canvas>
+    <picture><source media="(max-aspect-ratio: 85/100)" srcset="/src/assets/poster-tall.webp"><img id="poster" src="/src/assets/poster.webp" alt="" width="1600" height="900" loading="lazy"></picture>
+  </div>
+  <!-- A little ice block that fills with colour as things load -->
+  <div id="loader" role="status">
+    <svg class="pop" viewBox="0 0 60 130" aria-hidden="true">
+      <defs><clipPath id="pop-shape"><rect x="10" y="4" width="40" height="88" rx="11"/></clipPath></defs>
+      <rect x="24" y="84" width="12" height="42" rx="6" fill="#ecd3a0"/>
+      <g clip-path="url(#pop-shape)"><rect x="10" y="4" width="40" height="88" fill="#fff"/>
+        <g class="pop-fill"><rect x="0" y="0" width="60" height="100" fill="#8fc31f"/>
+          <path class="pop-twist" stroke="#dc0d24" stroke-width="11" d="M-5 -28 65 -12M-5 -4 65 12M-5 20 65 36M-5 44 65 60M-5 68 65 84M-5 92 65 108"/></g></g>
+    </svg>
+    <span class="sr">Loading the 3D ice block</span>
+  </div>
+
+  <!-- Menu, stays at the top -->
+  <header>
+    <a class="name" href="#top">Cyclone</a>
+    <span class="tag">Unofficial concept</span>
+    <nav class="links" aria-label="Main"><a href="#unwind">Unwind</a><a href="#storm">Storm</a><a href="#bite">Bite</a><a href="#box">Box</a><a href="#inside">Inside</a><a href="#eat">Eating</a></nav>
+    <button class="menu-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu">Menu</button>
+  </header>
+  <dialog id="menu" aria-label="Menu">
+    <div class="menu-top"><span class="name">Cyclone</span><button class="menu-close" type="button">Close</button></div>
+    <nav aria-label="Main"><a href="#unwind">Unwind</a><a href="#storm">Storm</a><a href="#bite">Bite</a><a href="#box">Box</a><a href="#inside">Inside</a><a href="#eat">Eating</a></nav>
+    <p>An unofficial design concept. Not connected to Streets or Unilever.</p>
+  </dialog>
+
+  <!-- Little ice block that gets eaten as you scroll -->
+  <svg id="gauge" class="needs-3d" viewBox="0 0 30 100" aria-hidden="true">
+    <defs><clipPath id="gauge-shape"><rect x="4" y="3" width="22" height="66" rx="7"/></clipPath></defs>
+    <rect id="gauge-fill" clip-path="url(#gauge-shape)" x="0" y="3" width="30" height="66"/>
+    <rect class="glass" x="4" y="3" width="22" height="66" rx="7"/>
+    <rect class="stick" x="11.5" y="71" width="7" height="27" rx="3.5"/>
+  </svg>
+
+  <main>
+    <!-- Scroll scenes: the text for each one, the 3D happens behind -->
+    <div id="track">
+      <!-- Sits right on top of the 3D ice block so you can grab it -->
+      <div id="grab" class="needs-3d" role="slider" tabindex="0" aria-label="Turn the ice block" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-valuetext="Front facing you" hidden></div>
+
+      <section class="stop hero" id="top" aria-labelledby="t-hero"><div class="pin">
+        <div class="head"><h1 id="t-hero">Twist it up</h1></div>
+        <div class="foot">
+          <p class="lead">Two ropes of fruity ice, wound tight round a peachy middle.</p>
+          <a class="btn" href="#unwind">Pull it apart</a>
+        </div>
+      </div></section>
+
+      <section class="stop" id="unwind" aria-labelledby="t-unwind"><div class="pin">
+        <div class="head"><h2 id="t-unwind">Come <br>undone</h2></div>
+        <div class="foot">
+          <p class="lead">It’s not a solid block. It’s one red rope, one green rope and a pale peach core holding it all up.</p>
+          <button class="btn needs-3d" id="rewind" type="button">Wind it back up</button>
+        </div>
+      </div></section>
+
+      <section class="stop flip" id="storm" data-blow="1" aria-labelledby="t-storm"><div class="pin">
+        <div class="head"><h2 id="t-storm">Fruit <br>storm</h2></div>
+        <div class="foot">
+          <p class="lead" id="wind-note" aria-live="polite">Peach, pineapple and blueberry, all going the same way round.</p>
+          <div class="wind" role="group" aria-label="How hard the wind blows">
+            <button type="button" aria-pressed="false" data-wind="0">Breeze</button>
+            <button type="button" aria-pressed="true" data-wind="1">Gust</button>
+            <button type="button" aria-pressed="false" data-wind="2">Cyclone</button>
+          </div>
+        </div>
+      </div></section>
+
+      <section class="stop mirror" id="bite" aria-labelledby="t-bite"><div class="pin">
+        <div class="head"><h2 id="t-bite" data-bites="1">Bite <br>it</h2></div>
+        <div class="foot">
+          <p class="lead" id="bite-out" aria-live="polite"><b>First bite</b><span>Straight off the top corner.</span></p>
+          <button class="btn needs-3d" id="bite-next" type="button">Take a bite</button>
+        </div>
+      </div></section>
+
+      <section class="stop centre" id="box" aria-labelledby="t-box"><div class="pin">
+        <div class="head"><h2 id="t-box">Six pack</h2></div>
+        <div class="foot">
+          <p class="lead">Hide them behind the frozen peas, where nobody looks.</p>
+          <button class="btn needs-3d" id="lid" type="button">Shut the lid</button>
+        </div>
+      </div></section>
+    </div>
+
+    <!-- Everything after the 3D part -->
+    <div id="after">
+      <!-- The ingredients list is an ice block too. Every band of the twist opens up -->
+      <section class="inside" id="inside" aria-labelledby="t-inside">
+        <div class="wrap">
+          <div class="intro">
+            <h2 id="t-inside">What’s in it</h2>
+            <p class="lead">Every band is something off the label. Tap one to see what it’s doing in there.</p>
+            <p class="small">Taken from shop listings for the Cyclone multipack. Recipes change, so check the pack if you have an allergy.</p>
+          </div>
+          <div class="pop-list"><div class="bands"><div class="ledger">
+            <details name="ingredient"><summary><span>Water</span></summary><p>Most of it. It’s an ice block, after all.</p></details>
+            <details name="ingredient" open><summary><span>Apple juice, 11%</span></summary><p>The real juice in the mix. It’s made up from concentrate.</p></details>
+            <details name="ingredient"><summary><span>Sugar and glucose</span></summary><p>Sweetness, and they keep the ice soft enough to bite.</p></details>
+            <details name="ingredient"><summary><span>Vegetable gums</span></summary><p>Locust bean gum and carrageenan. They help stop big, crunchy ice crystals.</p></details>
+            <details name="ingredient"><summary><span>Citric acid</span></summary><p>The same sharpness you get from a lemon.</p></details>
+            <details name="ingredient"><summary><span>Flavours</span></summary><p>Where the peach, pineapple and blueberry come from.</p></details>
+            <details name="ingredient"><summary><span>Colours</span></summary><p>Carmine, beta carotene, chlorophyllin and curcumin. Carmine comes from insects, so it isn’t one for vegans.</p></details>
+            <details name="ingredient"><summary><span>Dextrose</span></summary><p>Another sugar, made from wheat.</p></details>
+          </div></div></div>
+        </div>
+      </section>
+
+      <!-- Each of these sticks to the top while the next one slides over it -->
+      <section class="eat" id="eat" aria-label="Three ways to eat one">
+        <article class="way one"><svg class="drip" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0V28Q14 26 29 40C35 46 33 54 37 60Q52 91 67 60C71 54 69 46 75 40Q104 14 132 40C138 46 136 109 140 115Q161 154 182 115C186 109 184 46 190 40Q219 14 248 40C254 46 252 51 256 57Q270 86 284 57C288 51 286 46 292 40Q321 14 349 40C355 46 353 75 357 81Q380 123 403 81C407 75 405 46 411 40Q440 14 469 40C475 46 473 138 477 144Q493 176 509 144C513 138 511 46 517 40Q546 14 574 40C580 46 578 58 582 64Q601 100 620 64C624 58 622 46 628 40Q657 14 686 40C692 46 690 94 694 100Q719 145 744 100C748 94 746 46 752 40Q781 14 810 40C816 46 814 47 818 53Q832 82 846 53C850 47 848 46 854 40Q882 14 911 40C917 46 915 144 919 150Q941 190 963 150C967 144 965 46 971 40Q1000 14 1029 40C1035 46 1033 71 1037 77Q1054 111 1071 77C1075 71 1073 46 1079 40Q1107 14 1136 40C1142 46 1140 113 1144 119Q1164 157 1184 119C1188 113 1186 46 1192 40Q1221 14 1250 40C1256 46 1254 54 1258 60Q1273 91 1288 60C1292 54 1290 46 1296 40Q1324 14 1353 40C1359 46 1357 83 1361 89Q1382 128 1403 89C1407 83 1405 46 1411 40Q1426 26 1440 28V0z"/></svg><img loading="lazy" src="/src/assets/unwinder.webp" alt="Cyclone with its red and green ropes pulled loose from the peach core" width="593" height="933" decoding="async"><div class="wrap"><h2>Unwinder</h2><p class="lead">Peels off one rope, then the other, and saves the middle for last. Needs a napkin and about an hour.</p></div></article>
+        <article class="way two"><svg class="drip" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0V28Q14 26 29 40C35 46 33 54 37 60Q52 91 67 60C71 54 69 46 75 40Q104 14 132 40C138 46 136 109 140 115Q161 154 182 115C186 109 184 46 190 40Q219 14 248 40C254 46 252 51 256 57Q270 86 284 57C288 51 286 46 292 40Q321 14 349 40C355 46 353 75 357 81Q380 123 403 81C407 75 405 46 411 40Q440 14 469 40C475 46 473 138 477 144Q493 176 509 144C513 138 511 46 517 40Q546 14 574 40C580 46 578 58 582 64Q601 100 620 64C624 58 622 46 628 40Q657 14 686 40C692 46 690 94 694 100Q719 145 744 100C748 94 746 46 752 40Q781 14 810 40C816 46 814 47 818 53Q832 82 846 53C850 47 848 46 854 40Q882 14 911 40C917 46 915 144 919 150Q941 190 963 150C967 144 965 46 971 40Q1000 14 1029 40C1035 46 1033 71 1037 77Q1054 111 1071 77C1075 71 1073 46 1079 40Q1107 14 1136 40C1142 46 1140 113 1144 119Q1164 157 1184 119C1188 113 1186 46 1192 40Q1221 14 1250 40C1256 46 1254 54 1258 60Q1273 91 1288 60C1292 54 1290 46 1296 40Q1324 14 1353 40C1359 46 1357 83 1361 89Q1382 128 1403 89C1407 83 1405 46 1411 40Q1426 26 1440 28V0z"/></svg><img loading="lazy" src="/src/assets/cruncher.webp" alt="Cyclone with most of the top bitten off" width="323" height="936" decoding="async"><div class="wrap"><h2>Cruncher</h2><p class="lead">All teeth, no patience. Finished before the wrapper’s in the bin, and says the headache was worth it.</p></div></article>
+        <article class="way three"><svg class="drip" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0V28Q14 26 29 40C35 46 33 54 37 60Q52 91 67 60C71 54 69 46 75 40Q104 14 132 40C138 46 136 109 140 115Q161 154 182 115C186 109 184 46 190 40Q219 14 248 40C254 46 252 51 256 57Q270 86 284 57C288 51 286 46 292 40Q321 14 349 40C355 46 353 75 357 81Q380 123 403 81C407 75 405 46 411 40Q440 14 469 40C475 46 473 138 477 144Q493 176 509 144C513 138 511 46 517 40Q546 14 574 40C580 46 578 58 582 64Q601 100 620 64C624 58 622 46 628 40Q657 14 686 40C692 46 690 94 694 100Q719 145 744 100C748 94 746 46 752 40Q781 14 810 40C816 46 814 47 818 53Q832 82 846 53C850 47 848 46 854 40Q882 14 911 40C917 46 915 144 919 150Q941 190 963 150C967 144 965 46 971 40Q1000 14 1029 40C1035 46 1033 71 1037 77Q1054 111 1071 77C1075 71 1073 46 1079 40Q1107 14 1136 40C1142 46 1140 113 1144 119Q1164 157 1184 119C1188 113 1186 46 1192 40Q1221 14 1250 40C1256 46 1254 54 1258 60Q1273 91 1288 60C1292 54 1290 46 1296 40Q1324 14 1353 40C1359 46 1357 83 1361 89Q1382 128 1403 89C1407 83 1405 46 1411 40Q1426 26 1440 28V0z"/></svg><img loading="lazy" src="/src/assets/slurper.webp" alt="Cyclone nearly finished, with the bare stick showing" width="252" height="806" decoding="async"><div class="wrap"><h2>Slurper</h2><p class="lead">Never bites. Loses most of it down one arm and doesn’t mind a bit.</p></div></article>
+      </section>
+
+      <section class="end light" aria-labelledby="t-end"><svg class="drip" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0V28Q14 26 29 40C35 46 33 54 37 60Q52 91 67 60C71 54 69 46 75 40Q104 14 132 40C138 46 136 109 140 115Q161 154 182 115C186 109 184 46 190 40Q219 14 248 40C254 46 252 51 256 57Q270 86 284 57C288 51 286 46 292 40Q321 14 349 40C355 46 353 75 357 81Q380 123 403 81C407 75 405 46 411 40Q440 14 469 40C475 46 473 138 477 144Q493 176 509 144C513 138 511 46 517 40Q546 14 574 40C580 46 578 58 582 64Q601 100 620 64C624 58 622 46 628 40Q657 14 686 40C692 46 690 94 694 100Q719 145 744 100C748 94 746 46 752 40Q781 14 810 40C816 46 814 47 818 53Q832 82 846 53C850 47 848 46 854 40Q882 14 911 40C917 46 915 144 919 150Q941 190 963 150C967 144 965 46 971 40Q1000 14 1029 40C1035 46 1033 71 1037 77Q1054 111 1071 77C1075 71 1073 46 1079 40Q1107 14 1136 40C1142 46 1140 113 1144 119Q1164 157 1184 119C1188 113 1186 46 1192 40Q1221 14 1250 40C1256 46 1254 54 1258 60Q1273 91 1288 60C1292 54 1290 46 1296 40Q1324 14 1353 40C1359 46 1357 83 1361 89Q1382 128 1403 89C1407 83 1405 46 1411 40Q1426 26 1440 28V0z"/></svg>
+        <div class="wrap">
+          <h2 id="t-end">All gone</h2>
+          <a class="btn" id="again" href="#top">Have another</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer, with the note that this isn't an official site -->
+  <footer><div class="wrap">
+    <p class="name">Cyclone</p>
+    <p>This is an unofficial design concept. It is not made by, endorsed by or connected to Streets or Unilever, and nothing is for sale here. The Cyclone and Streets names, logos and box design belong to their owner. Ingredients come from retailer listings and may be out of date.</p>
+  </div></footer>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
