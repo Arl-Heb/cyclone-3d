@@ -1,14 +1,8 @@
 <!doctype html><link rel="stylesheet" href="/src/style.css"><body style="margin:0"><canvas id="c" style="display:block;width:100vw;height:100vh"></canvas><script type="module">
-// Draws the poster for devices that can't run the 3D (1600x900 and 900x1600), or with
-// ?k=unwinder, cruncher or slurper, one of the see-through pictures lower down (1000x1200)
-import { SCENES } from '/src/config.ts'
+// Draws the poster for devices that can't run the 3D (1600x900 and 900x1600)
 import { createStage, REST } from '/src/three/stage.ts'
 await document.fonts.load('100px "Climate Crisis Variable"')
-const kind = new URLSearchParams(location.search).get('k')
-const look = { unwinder: { t: 1 }, cruncher: { bite: 2 }, slurper: { bite: 3.45 } }[kind] ?? {}
-if (kind) document.body.style.background = 'none'
-if (kind === 'unwinder') Object.assign(SCENES[1].phone, { y: -0.36, z: 7.6 }); else if (kind) { Object.assign(SCENES[0], { rx: 0.42, ry: -0.35, rz: 0.08 }); Object.assign(SCENES[0].phone, { y: kind === 'cruncher' ? -0.13 : 0.14, z: 6.6 }) }
-const s = await createStage(document.getElementById('c'), { tier: 'high', cutout: Boolean(kind) }); await s.warm()
-const go = () => { s.render({ ...REST, time: 1.5, ...look, now: look.t ?? 0 }); requestAnimationFrame(go) }; go()
+const s = await createStage(document.getElementById('c'), { tier: 'high' }); await s.warm()
+const go = () => { s.render({ ...REST, time: 1.5 }); requestAnimationFrame(go) }; go()
 document.title = 'ready'
 </script></body>

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { BUDGET, JUICE, LAST, SCENES, type SceneKey, type Tier } from '../config'
+import { BUDGET, LAST, SCENES, type SceneKey, type Tier } from '../config'
 import { BOX, loadTextures, makeBox } from './box'
 import { blueberry, blurredSprite, chip, drip, peach, pineapple, rng } from './fruit'
 import { BOTTOM, RADIUS, makeHero, makeKit, makeSmall, makeStickTexture } from './ice'
@@ -11,13 +11,11 @@ import { makeRibbon } from './words'
 const { lerp, clamp, smoothstep, smootherstep, degToRad } = THREE.MathUtils
 const TAU = Math.PI * 2, FOV = 30, TAN = Math.tan(degToRad(FOV / 2))
 const COL = SCENES.map((k) => ({ sky: new THREE.Color(k.sky), low: new THREE.Color(k.low) }))
-const YELLOW = new THREE.Color(JUICE)
 
 // Everything that decides what one frame looks like. Same numbers in, same
 // picture out, which is why scrolling backwards just works
 export type View = {
   t: number // scroll position in scenes, a little behind the real one
-  now: number // the real scroll position, right now
   time: number // seconds, for the floating and swirling
   px: number; py: number // mouse, -1 to 1
   spin: number // how far the ice block has been turned by hand, in radians
@@ -25,13 +23,10 @@ export type View = {
   wound: number // 1 winds the loose ropes back up
   wind: number // 0 breeze, 1 gust, 2 cyclone
   blown: number // how far the wind has carried everything round so far
-  bite?: number // 0 untouched to 4 just the stick. Only the pictures lower down use it
   shut: number // 1 puts everything back in the box
 }
-export const REST: View = { t: 0, now: 0, time: 0, px: 0, py: 0, spin: 0, shake: 0, wound: 0, wind: 1, blown: 0, shut: 0 }
+export const REST: View = { t: 0, time: 0, px: 0, py: 0, spin: 0, shake: 0, wound: 0, wind: 1, blown: 0, shut: 0 }
 
-// Slow start, then picks up speed, like something being lifted
-const rise = (k: number) => { const c = Math.max(0, k); return c * c * (3 - Math.min(c, 1) * 2) }
 // Goes a little too far and settles back
 const spring = (k: number) => { const c = clamp(k, 0, 1) - 1; return 1 + 2.3 * c ** 3 + 1.3 * c ** 2 }
 // Where the six stand in the open box: x, z, how high, and how far they lean.
@@ -43,10 +38,9 @@ const SLOTS: [number, number, number, number][] = [
 export type Stage = Awaited<ReturnType<typeof createStage>>
 
 // Builds the whole 3D scene and gives back what main.ts needs to run it
-export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier; cutout?: boolean; onProgress?: (k: number) => void }) {
-  // cutout leaves out everything but the ice block, for making the pictures lower down the page
-  const { tier, cutout = false } = opts, high = tier === 'high'
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: cutout, antialias: devicePixelRatio < 2 || !high, powerPreference: 'high-performance' })
+export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier; onProgress?: (k: number) => void }) {
+  const { tier } = opts, high = tier === 'high'
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: devicePixelRatio < 2 || !high, powerPreference: 'high-performance' })
   renderer.toneMapping = THREE.NeutralToneMapping
   renderer.toneMappingExposure = 1.02
   renderer.shadowMap.enabled = high
@@ -141,8 +135,6 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     camera.aspect = W / H; camera.updateProjectionMatrix()
   }
 
-  // Where the frosty white background finishes. scroll.ts works it out from the page layout
-  let out = LAST + 0.6
   // Where the ice block is on screen, so the drag area can sit right on top of it
   const spot = { x: 0, y: 0, w: 0, h: 0 }
 
@@ -156,11 +148,11 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     { wide: [[-1, -0.42, -1, -0.45], [0.42, 1, -1, -0.6]], tall: [[-1, 1, -1, -0.5]] },
     { wide: [[-1, -0.3, 0.15, 0.85], [0.36, 1, -0.95, 0]], tall: [[-1, 1, 0.5, 0.95], [-1, 1, -1, -0.42]] },
     { wide: [[-1, -0.36, -0.95, -0.2], [0.32, 1, 0.1, 0.9]], tall: [[-1, 1, 0.5, 0.95], [-1, 1, -1, -0.42]] },
-    { wide: [[-0.7, 0.7, 0.5, 0.95], [-1, -0.42, -1, -0.5], [0.42, 1, -1, -0.5]], tall: [[-1, 1, 0.45, 0.95], [-1, 1, -1, -0.5]] },
+    { wide: [[-0.7, 0.7, 0.5, 0.95], [-1, 1, -1, -0.6]], tall: [[-1, 1, 0.45, 0.95], [-1, 1, -1, -0.42]] },
   ]
 
   function render(v: View) {
-    const { t, now, time, px, py } = v
+    const { t, time, px, py } = v
     // Tall screens put the heading on top, the ice block in the middle and everything else below
     const tall = W / H < 0.85
     // Which two scenes we're between, and how far through
@@ -172,18 +164,14 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     const pose = (n: 'x' | 'y' | 'z') => (tall ? lerp(A.phone[n], B.phone[n], e) + squeeze * { x: 0, y: 0.1, z: 2.2 }[n] : lerp(A[n], B[n], e))
     const at = (n: keyof Pick<SceneKey, 'rx' | 'ry' | 'rz'>) => lerp(A[n], B[n], e)
     const during = (c: number, w: number) => smoothstep(t, c - w, c - w * 0.35) * (1 - smoothstep(t, c + w * 0.35, c + w))
-    // The ending: the sky turns yellow while the box drops away. The colour uses the
-    // real scroll position, so it's always finished before the next section shows
-    const juice = smootherstep(now, LAST + 0.14, out)
     const storm = during(2, 0.9), gale = storm * smoothstep(v.wind, 0.6, 2)
 
     const U = sky.uniforms
     U.top.value.copy(COL[seg].sky); U.nextTop.value.copy(COL[seg + 1].sky)
     U.low.value.copy(COL[seg].low); U.nextLow.value.copy(COL[seg + 1].low)
     U.wipe.value = e
-    if (juice > 0) { U.top.value.copy(COL[LAST].sky); U.low.value.copy(COL[LAST].low); U.nextTop.value.copy(YELLOW); U.nextLow.value.copy(YELLOW); U.wipe.value = juice }
-    U.clouds.value = (1 - juice) * (1 - 0.35 * during(1, 0.8))
-    U.wild.value = storm; U.night.value = smoothstep(t, LAST - 0.5, LAST) * (1 - juice)
+    U.clouds.value = 1 - 0.35 * during(1, 0.8)
+    U.wild.value = storm; U.night.value = smoothstep(t, LAST - 0.5, LAST)
     U.turn.value = time * 0.03 + t * 0.8 + v.blown * 0.16
     U.asp.value = W / H; U.c.value.set(0, tall ? 0.1 : -0.05)
 
@@ -191,7 +179,6 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     camera.position.set(px * 0.26 + Math.sin(time * 23) * 0.012 * gale, py * 0.16 + Math.sin(time * 29) * 0.012 * gale, pose('z') + Math.sin(Math.PI * e) * 0.4)
     camera.lookAt(px * 0.05, 0, 0)
 
-    hero.bite(v.bite ?? 0)
     // Comes undone in the second scene
     const loose = smoothstep(t, 0.42, 0.95) * (1 - smoothstep(t, 1.22, 1.72)) * (1 - v.wound)
     hero.unwind(loose, time)
@@ -224,13 +211,13 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     swirl.mesh.scale.set(1.25, 1.1, 1.25)
 
     // The box comes up from underneath and opens, and all six drop in
-    const boxed = smootherstep(b, 0.44, 0.94), arrive = smootherstep(b, 0.24, 0.68), gone = Math.max(0, now - LAST - 0.16) / 0.5
-    box.group.visible = arrive > 0.001 && juice < 1
+    const boxed = smootherstep(b, 0.44, 0.94), arrive = smootherstep(b, 0.24, 0.68)
+    box.group.visible = arrive > 0.001
     if (box.group.visible) {
       const P = SCENES[LAST], home = tall ? P.phone : P, size = tall ? 0.8 : 0.86
       const shut = smoothstep(v.shut, 0, 1), opened = smoothstep(b, 0.42, 0.7) * (1 - smoothstep(shut, 0.45, 1))
-      box.group.position.set(home.x, home.y - 4.6 * (1 - spring(arrive)) - 6 * rise(gone) + Math.sin(time * 0.8) * 0.02 + shut * 0.4 + Math.sin(time * 41) * 0.04 * jolt, 0)
-      box.group.rotation.set(0.34 - py * 0.05, P.ry + px * 0.16 + v.spin - (1 - arrive) * 2.4 + gone * 1.2, Math.sin(time * 33) * 0.05 * jolt)
+      box.group.position.set(home.x, home.y - 4.6 * (1 - spring(arrive)) + Math.sin(time * 0.8) * 0.02 + shut * 0.4 + Math.sin(time * 41) * 0.04 * jolt, 0)
+      box.group.rotation.set(0.34 - py * 0.05, P.ry + px * 0.16 + v.spin - (1 - arrive) * 2.4, Math.sin(time * 33) * 0.05 * jolt)
       box.group.scale.setScalar(size)
       box.open(opened)
       box.group.updateMatrixWorld()
@@ -272,7 +259,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
         pop.instanceMatrix.needsUpdate = true
       }
     }
-    hero.group.visible = juice < 1 && !(boxed > 0.9 && v.shut > 0.97)
+    hero.group.visible = !(boxed > 0.9 && v.shut > 0.97)
 
     // In the box scene the whole box can be grabbed
     const inBox = boxed > 0.5
@@ -289,8 +276,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     q2.setFromEuler(eu.set(at('rx') * 0.9, 0, at('rz') * 1.4))
     for (const l of layers) {
       l.mesh.count = storm > 0 ? l.seeds.length : l.calm
-      l.mesh.visible = juice < 1
-      if (l.mesh.visible) for (let i = 0; i < l.mesh.count; i++) {
+      for (let i = 0; i < l.mesh.count; i++) {
         const d = l.seeds[i]
         // Climbs slowly, then starts again from the bottom
         const h = (d.h + t * 0.24 + time * 0.012 + v.blown * 0.05) % 1, fast = 1.5 - h
@@ -305,7 +291,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
         // Only the storm gets to throw things right in front of the ice block
         const close = (z > 0 ? 1 - storm : smoothstep(t, LAST - 0.6, LAST - 0.2)) * (1 - smoothstep(Math.abs(pos.x), 0.7 + 0.35 * during(0, 0.7), 1.05 + 0.35 * during(0, 0.7)))
         const ends = smoothstep(h, 0, 0.1) * (1 - smoothstep(h, 0.9, 1))
-        const s = d.s * ends * (d.late ? storm * smoothstep(v.wind + 0.6, i / l.seeds.length, i / l.seeds.length + 0.7) : 1) * (tall ? 0.8 : 1) * (1 - juice) * (1 - Math.min(1, Math.max(hide * show, top, close))) + 1e-5
+        const s = d.s * ends * (d.late ? storm * smoothstep(v.wind + 0.6, i / l.seeds.length, i / l.seeds.length + 0.7) : 1) * (tall ? 0.8 : 1) * (1 - Math.min(1, Math.max(hide * show, top, close))) + 1e-5
         const tumble = time * 0.3 + t * 2 + v.blown * 1.6
         q.setFromEuler(eu.set(d.e.x + tumble * d.v, d.e.y + tumble * 0.6, d.e.z + tumble * d.v * 0.5))
         l.mesh.setMatrixAt(i, m4.compose(pos, q, scl.set(s, s, s)))
@@ -316,15 +302,14 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     // Blurry bits that whip past the lens, only while things are moving between scenes
     near.forEach((n, i) => {
       const past = (t * 1.6 + i * 0.27 + v.blown * 0.35) % 1, rush = Math.sin(Math.PI * clamp(t - seg, 0, 1)) ** 2
-      n.m.visible = juice < 1 && rush > 0.02
+      n.m.visible = rush > 0.02
       if (!n.m.visible) return
       const hh = TAN * n.d
       n.m.position.set(camera.position.x + (past * 2 - 1) * n.side * hh * camera.aspect * 1.5, camera.position.y + (n.y + Math.sin(past * Math.PI) * 0.25) * hh, camera.position.z - n.d)
       n.m.scale.setScalar(n.s * hh * 1.5 * (tall ? 0.56 : 1)); n.m.rotation.z = n.rot + past * 4 * n.side
-      n.m.material.opacity = 0.9 * rush * (1 - juice)
+      n.m.material.opacity = 0.9 * rush
     })
 
-    if (cutout) { sky.mesh.visible = ribbon.mesh.visible = swirl.mesh.visible = drips.visible = false; for (const l of layers) l.mesh.visible = false; for (const n of near) n.m.visible = false }
     renderer.render(scene, camera)
   }
 
@@ -337,7 +322,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     renderer.setPixelRatio(0.25)
     const stops = [0, 0.6, 1, 2, LAST - 0.3, LAST]
     for (const [i, t] of stops.entries()) {
-      render({ ...REST, t, now: t })
+      render({ ...REST, t })
       opts.onProgress?.(0.6 + (0.4 * (i + 1)) / stops.length)
       await new Promise((done) => setTimeout(done))
     }
@@ -361,5 +346,5 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
   }
 
   resize()
-  return { render, warm, resize, dispose, spot, setOut: (n: number) => { out = n } }
+  return { render, warm, resize, dispose, spot }
 }

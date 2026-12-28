@@ -14,12 +14,9 @@ export const SCENES: readonly SceneKey[] = [
   { name: 'unwind', x: 0, y: -0.36, z: 8.3, rx: 0.34, ry: TAU * 0.75, rz: 0.1, sky: '#ffcb05', low: '#fff6a8', phone: { x: 0, y: 0.02, z: 11.6 } },
   { name: 'storm', x: 0, y: -0.3, z: 8, rx: 0.56, ry: TAU * 2, rz: -0.12, sky: '#08243d', low: '#23858a', phone: { x: 0, y: 0.12, z: 11.4 } },
   // In this one x and y are where the box goes, and the ice blocks follow it
-  { name: 'box', x: 0, y: -1.02, z: 8, rx: 0.1, ry: 0.42, rz: 0, sky: '#1d1660', low: '#d8487f', phone: { x: 0, y: -0.45, z: 11 } },
+  { name: 'box', x: 0, y: -0.6, z: 10.2, rx: 0.1, ry: 0.42, rz: 0, sky: '#1d1660', low: '#d8487f', phone: { x: 0, y: -0.12, z: 11.8 } },
 ]
 export const LAST = SCENES.length - 1
-
-// Same yellow as the section after the 3D, so there's no edge when it slides in
-export const JUICE = '#ffdf12'
 
 // 'high' gets real shadows and more of everything. 'low' is tuned for phones
 export type Tier = 'high' | 'low'

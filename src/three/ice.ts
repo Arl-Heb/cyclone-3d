@@ -5,7 +5,7 @@ import type { Tier } from '../config'
 // and the stick carries on underneath
 export const TOP = 1.47, BOTTOM = -0.78, RADIUS = 0.36, BULGE = 0.05, PITCH = 0.36, CORNER = 0.1, CORE = 0.225
 const TAU = Math.PI * 2
-const { lerp, clamp, smoothstep } = THREE.MathUtils
+const { lerp, smoothstep } = THREE.MathUtils
 
 // Two ropes of ice wound round a peach middle. This says how far a rope sticks out
 // at any angle and height, and it's the same sum the shader does for the colours
@@ -57,17 +57,8 @@ function makeSkin(rows: number, cols: number) {
   return g
 }
 
-// Each row is one bite: x, z, how deep it ends up, how wide, and which bite it belongs to.
-// The first is the one off the front corner, and the rest come in threes that go right across
-const BITES: [number, number, number, number, number][] = [
-  [0.17, 0.25, 0.98, 0.33, 1],
-  [0.17, 0.16, 0.7, 0.62, 2], [-0.2, 0.08, 0.79, 0.62, 2], [0.02, -0.22, 0.83, 0.62, 2],
-  [-0.15, 0.17, 0.04, 0.62, 3], [0.21, 0.06, 0.12, 0.62, 3], [-0.03, -0.22, 0.17, 0.62, 3],
-  [0.12, 0.18, -1.5, 0.62, 4], [-0.2, 0.02, -1.45, 0.62, 4], [0.1, -0.2, -1.4, 0.62, 4],
-]
-
 const n1 = (x: number) => x.toFixed(4)
-// Bits of shader shared by the outside and the bitten part
+// Shader helpers: patchy noise, and which rope you're on
 const SHARED = `
   varying vec3 vP;
   float hash(vec3 q){ return fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
@@ -77,30 +68,19 @@ const SHARED = `
                mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
   }
   float turns(vec3 q){ return (q.y / ${n1(PITCH)} + atan(q.x, q.z) / ${n1(TAU)}) * 2.0; }`
-// How high the ice is left standing after the bites
-const HEIGHT = `
-  uniform vec4 uBite[${BITES.length}];
-  float left(vec2 q){
-    float h = 9.0;
-    for (int i = 0; i < ${BITES.length}; i++) { float d = distance(q, uBite[i].xy) / uBite[i].w; h = min(h, uBite[i].z + 0.5 * d * d * sqrt(d)); }
-    return h + 0.016 * sin(q.x * 37.0 + q.y * 11.0) * sin(q.y * 41.0 - q.x * 7.0) + 0.008 * sin(q.x * 83.0) * sin(q.y * 77.0 + q.x * 20.0);
-  }`
-
 export type Kit = ReturnType<typeof makeKit>
 
 // The shapes and materials, made once so every ice block can share them
 export function makeKit(grain: THREE.Texture, stickTex: THREE.Texture, tier: Tier) {
   const high = tier === 'high'
   const frost = { roughness: 0.5, clearcoat: 0.32, clearcoatRoughness: 0.36, envMapIntensity: 0.62 }
-  const skin = (bitten: boolean) => {
-    const m = new THREE.MeshPhysicalMaterial({ color: '#ffffff', ...frost, ...(bitten ? { bumpMap: grain, bumpScale: high ? 2.6 : 2.2, roughnessMap: grain } : {}) })
+  const skin = (close: boolean) => {
+    const m = new THREE.MeshPhysicalMaterial({ color: '#ffffff', ...frost, ...(close ? { bumpMap: grain, bumpScale: high ? 2.6 : 2.2, roughnessMap: grain } : {}) })
     m.onBeforeCompile = (sh) => {
-      if (bitten) sh.uniforms.uBite = uBite
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;')
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\n${SHARED}\n${bitten ? HEIGHT : ''}`)
+        .replace('#include <common>', `#include <common>\n${SHARED}`)
         .replace('#include <color_fragment>', `
-          ${bitten ? 'if (vP.y > left(vP.xz) + 0.003) discard;' : ''}
           float v = turns(vP), w = fract(v), isRed = step(1.0, mod(v, 2.0));
           float cloud = soft(vP * 7.0);
           vec3 green = mix(vec3(0.27, 0.62, 0.03), vec3(0.50, 0.50, 0.03), cloud * 0.8);
@@ -116,7 +96,7 @@ export function makeKit(grain: THREE.Texture, stickTex: THREE.Texture, tier: Tie
           // A thin breath of frost, patchy like it is straight out of the freezer
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.86, 0.80), smoothstep(0.45, 0.95, soft(vP * vec3(9.0, 14.0, 9.0) + 7.0)) * 0.1 * (1.0 - flatEnd * mid));
           // Tiny specks of it too
-          ${bitten ? 'float speck = smoothstep(0.93, 1.0, soft(vP * 95.0)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), speck * 0.4);' : ''}`)
+          ${close ? 'float speck = smoothstep(0.93, 1.0, soft(vP * 95.0)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), speck * 0.4);' : ''}`)
         // Light gets into ice and glows back out, most of all round the edges
         .replace('#include <opaque_fragment>', `
           float facing = clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0);
@@ -127,48 +107,6 @@ export function makeKit(grain: THREE.Texture, stickTex: THREE.Texture, tier: Tie
     }
     return m
   }
-  const uBite = { value: BITES.map((b) => new THREE.Vector4(b[0], b[1], 9, b[3])) }
-
-  // The bitten part: a disc pushed down into the shape of the bites, coloured by whatever
-  // it's cutting through
-  const cut = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.4, envMapIntensity: 0.7, side: THREE.DoubleSide })
-  cut.onBeforeCompile = (sh) => {
-    sh.uniforms.uBite = uBite
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vP;\n${HEIGHT}`)
-      .replace('#include <beginnormal_vertex>', `
-        float e = 0.008, hx = left(position.xz + vec2(e, 0.0)) - left(position.xz - vec2(e, 0.0)), hz = left(position.xz + vec2(0.0, e)) - left(position.xz - vec2(0.0, e));
-        vec3 objectNormal = normalize(vec3(-hx, 2.0 * e, -hz));`)
-      .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.x, left(position.xz), position.z); vP = transformed;')
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\n${SHARED}`)
-      .replace('#include <color_fragment>', `
-        float r = length(vP.xz), v = turns(vP), w = fract(v), dd = abs(2.0 * w - 1.0);
-        float rope = ${n1(BULGE)} * pow(max(0.0, 1.0 - pow(dd, 2.5)), 0.6);
-        // Trim it to exactly where the outside is, round corners and all
-        float over = max(max(vP.y - ${n1(TOP - CORNER)}, ${n1(BOTTOM + CORNER)} - vP.y), 0.0), past = max(0.0, r - ${n1(RADIUS - CORNER)});
-        float bend = over > 0.0 ? smoothstep(0.0, 0.8, 1.0 - atan(over, max(past, 0.0001)) / 1.5708) : 1.0;
-        if (over > 0.0 ? (past > 0.0 ? length(vec2(past, over)) > ${n1(CORNER + 0.003)} + rope * bend : over > ${n1(CORNER)} + 0.019 * (1.0 - r * r * ${n1(1 / (RADIUS - CORNER) ** 2)})) : r > ${n1(RADIUS + 0.004)} + rope) discard;
-        float grit = soft(vP * 88.0) * 0.6 + soft(vP * 40.0) * 0.4, fine = soft(vP * 170.0), cloud = soft(vP * 13.0);
-        // Each rope is a round slice, brighter in the middle and yellow where two meet
-        float round_ = smoothstep(1.0, 0.25, length(vec2(dd, (r - ${n1((CORE + RADIUS + BULGE) / 2)}) / ${n1((RADIUS + BULGE - CORE) / 2)})) + (grit - 0.5) * 0.4);
-        vec3 green = mix(vec3(0.62, 0.60, 0.03), vec3(0.42, 0.62, 0.04), round_);
-        vec3 red = mix(vec3(0.34, 0.002, 0.018), vec3(0.62, 0.01, 0.04), round_ * 0.6 + grit * 0.4);
-        vec3 peach = mix(vec3(0.94, 0.47, 0.30), vec3(1.0, 0.72, 0.60), cloud * 0.6 + grit * 0.5);
-        diffuseColor.rgb = mix(green, red, step(1.0, mod(v, 2.0)));
-        diffuseColor.rgb = mix(diffuseColor.rgb, peach, 1.0 - smoothstep(${n1(CORE - 0.012)}, ${n1(CORE + 0.012)}, r + (grit - 0.5) * 0.05 + (cloud - 0.5) * 0.03));
-        // Broken ice is full of little crystals
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), smoothstep(0.62, 0.92, fine) * 0.42);
-        diffuseColor.rgb *= 0.92 + 0.14 * grit;`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        normal = normalize(normal + (vec3(soft(vP * 70.0), soft(vP * 70.0 + 31.0), soft(vP * 70.0 + 57.0)) - 0.5) * 0.62);`)
-      .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * 0.34;\n#include <opaque_fragment>')
-  }
-
-  // A disc made of rings, packed tighter than the bites need so their edges stay clean
-  const [rings, spokes] = high ? [44, 110] : [30, 76]
-  const disc = new THREE.RingGeometry(0.0001, RADIUS + BULGE + 0.02, spokes, rings).rotateX(-Math.PI / 2)
-
   // The stick: a long slot shape with softened edges
   const hw = 0.098, outline = new THREE.Shape()
   outline.moveTo(-hw, 0.3); outline.lineTo(-hw, -1.42)
@@ -179,39 +117,25 @@ export function makeKit(grain: THREE.Texture, stickTex: THREE.Texture, tier: Tie
   for (let i = 0; i < sp.count; i++) su.setXY(i, (sp.getX(i) + hw) / (hw * 2), (sp.getY(i) + 1.52) / 1.92)
 
   return {
-    geo: { skin: makeSkin(high ? 300 : 210, high ? 96 : 64), small: makeSkin(high ? 190 : 130, high ? 56 : 36), disc, stick: stickGeo },
-    mat: { main: skin(true), small: skin(false), cut, stick: new THREE.MeshPhysicalMaterial({ map: stickTex, roughness: 0.68, envMapIntensity: 0.75 }) },
-    uBite,
+    geo: { skin: makeSkin(high ? 300 : 210, high ? 96 : 64), small: makeSkin(high ? 190 : 130, high ? 56 : 36), stick: stickGeo },
+    mat: { main: skin(true), small: skin(false), stick: new THREE.MeshPhysicalMaterial({ map: stickTex, roughness: 0.68, envMapIntensity: 0.75 }) },
   }
 }
 
-// The one you can eat. bite goes from 0 (untouched) to 4 (just the stick)
+// The main one, which comes undone
 export function makeHero(kit: Kit, grain: THREE.Texture, tier: Tier) {
   const group = new THREE.Group()
-  const skin = new THREE.Mesh(kit.geo.skin, kit.mat.main), cut = new THREE.Mesh(kit.geo.disc, kit.mat.cut), stick = new THREE.Mesh(kit.geo.stick, kit.mat.stick)
+  const skin = new THREE.Mesh(kit.geo.skin, kit.mat.main), stick = new THREE.Mesh(kit.geo.stick, kit.mat.stick)
   skin.castShadow = stick.castShadow = true
   skin.receiveShadow = stick.receiveShadow = true
-  cut.frustumCulled = false
   const ropes = makeRopes(grain, tier)
-  group.add(skin, cut, stick, ropes.group)
-  let was = -1
+  group.add(skin, stick, ropes.group)
   return {
     group,
     // 0 is wound up tight, 1 is completely undone. Swaps the solid skin for the loose ropes
     unwind(k: number, time: number) {
       ropes.update(k, time)
-      skin.visible = was < 3.999 && k <= 0.001
-    },
-    bite(b: number) {
-      if (b === was) return
-      was = b
-      cut.visible = b > 0.001
-      BITES.forEach(([, , deep, , level], i) => {
-        // The three in a set land one after another, like someone's really going for it
-        const nth = i ? (i - 1) % 3 : 0, k = clamp((b - (level - 1)) * 1.7 - nth * 0.3, 0, 1)
-        kit.uBite.value[i].z = lerp(TOP + 0.35, deep, 1 - (1 - k) ** 3)
-      })
-      skin.visible = b < 3.999
+      skin.visible = k <= 0.001
     },
   }
 }

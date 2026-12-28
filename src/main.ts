@@ -44,7 +44,7 @@ function tick(now: number) {
   last = now
   const gliding = scroll.frame(now), { state } = scroll
   const playing = explore.frame(dt, state.t)
-  const drawing = stage && state.visible
+  const drawing = stage && !state.covered
   explore.follow(stage?.spot ?? { x: 0, y: 0, w: 0, h: 0 }, Boolean(drawing))
   if (stage && drawing) {
     const still = calm.matches
@@ -63,26 +63,12 @@ function tick(now: number) {
       // Changing size wipes the canvas, so it has to happen before drawing, not after
       const size = still || forced ? undefined : quality.frame(raw, !settling)
       if (size !== undefined) stage.resize(size)
-      stage.setOut(state.out)
-      stage.render({ t, now: state.t, time, px, py, ...explore.live })
+      stage.render({ t, time, px, py, ...explore.live })
     }
     if (!idle || settling || playing) wake()
   }
   if (gliding || playing) wake()
 }
-
-// Sections below the 3D ease in as you reach them
-if (!calm.matches && 'IntersectionObserver' in window) {
-  const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
-    if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target) }
-  }), { rootMargin: '0px 0px -6% 0px' })
-  document.querySelectorAll('.inside .intro > *, .pop-list, .eat h2, .end .wrap > *').forEach((e) => { e.classList.add('rise'); seen.observe(e) })
-}
-
-document.getElementById('again')!.addEventListener('click', (e) => {
-  e.preventDefault()
-  scroll.goTo(document.getElementById('top')!, false, () => explore.shake())
-})
 
 // Phones fire a resize every time the address bar hides, so ignore those or the
 // picture jumps around
@@ -139,8 +125,7 @@ async function start() {
       }, 700)
     })
     stage = s; quality = new Quality(BUDGET.steps); t = lead = scroll.state.t
-    s.setOut(scroll.state.out)
-    s.render({ t, now: t, time, px: 0, py: 0, ...explore.live })
+    s.render({ t, time, px: 0, py: 0, ...explore.live })
     root.classList.remove('flat'); root.classList.add('live')
     scroll.measure(); poke()
   } catch (e) {

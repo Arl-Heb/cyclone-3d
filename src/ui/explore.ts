@@ -31,18 +31,23 @@ export function makeExplore(calm: MediaQueryList, onChange: () => void) {
   makeDrag(grab, {
     move: (dx) => { coast = 0; turn(dx * 0.0095) },
     release: (speed) => { coast = calm.matches ? 0 : Math.max(-9, Math.min(9, speed * 9.5)); onChange() },
-    // A tap gives it a shake
-    tap: shake,
+    // A tap gives it a shake, or opens and shuts the box
+    tap: () => { if (Math.abs(t - LAST) < 0.4) lid(); else shake() },
     key: (dir) => turn((dir * TAU) / 12),
   })
 
-  // Buttons that switch between two states
-  const toggle = (id: string, key: 'wound' | 'shut', off: string, on: string) => {
-    const b = $(id)
-    b.addEventListener('click', () => { want[key] = want[key] ? 0 : 1; b.textContent = want[key] ? on : off; b.closest('section')!.classList.toggle('done', Boolean(want[key])); onChange() })
+  // Winds the ropes back on, or lets them go again
+  const rewind = $('rewind')
+  rewind.addEventListener('click', () => {
+    want.wound = want.wound ? 0 : 1
+    rewind.textContent = want.wound ? 'Undo it again' : 'Wind it back up'
+    $('unwind').classList.toggle('done', Boolean(want.wound)); onChange()
+  })
+  const lid = () => {
+    want.shut = want.shut ? 0 : 1
+    $('lid').textContent = want.shut ? 'Tap the box to open it again.' : 'Tap the box to shut the lid.'
+    $('box').classList.toggle('done', Boolean(want.shut)); onChange()
   }
-  toggle('rewind', 'wound', 'Wind it back up', 'Undo it again')
-  toggle('lid', 'shut', 'Shut the lid', 'Open it again')
 
   // How hard the wind blows
   const winds = [...document.querySelectorAll<HTMLButtonElement>('[data-wind]')], note = $('wind-note')
