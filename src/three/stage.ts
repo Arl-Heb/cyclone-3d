@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { BUDGET, JUICE, LAST, SCENES, type SceneKey, type Tier } from '../config'
 import { BOX, loadTextures, makeBox } from './box'
 import { blueberry, blurredSprite, chip, drip, peach, pineapple, rng } from './fruit'
-import { BITES, BOTTOM, RADIUS, TOP, makeHero, makeKit, makeSmall, makeStickTexture } from './ice'
+import { BOTTOM, RADIUS, makeHero, makeKit, makeSmall, makeStickTexture } from './ice'
 import { makeGrain, makeLights, makeStudio } from './studio'
 import { makeSwirl } from './swirl'
 import { makeSky } from './wall'
@@ -25,10 +25,10 @@ export type View = {
   wound: number // 1 winds the loose ropes back up
   wind: number // 0 breeze, 1 gust, 2 cyclone
   blown: number // how far the wind has carried everything round so far
-  bite: number // 0 untouched to 4 just the stick
+  bite?: number // 0 untouched to 4 just the stick. Only the pictures lower down use it
   shut: number // 1 puts everything back in the box
 }
-export const REST: View = { t: 0, now: 0, time: 0, px: 0, py: 0, spin: 0, shake: 0, wound: 0, wind: 1, blown: 0, bite: 1, shut: 0 }
+export const REST: View = { t: 0, now: 0, time: 0, px: 0, py: 0, spin: 0, shake: 0, wound: 0, wind: 1, blown: 0, shut: 0 }
 
 // Slow start, then picks up speed, like something being lifted
 const rise = (k: number) => { const c = Math.max(0, k); return c * c * (3 - Math.min(c, 1) * 2) }
@@ -115,14 +115,13 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     ...chips.map((g) => layer('ice', g, frosty, some(6), some(14), [0.35, 1])),
   ]
 
-  // Drips off the bottom as it melts, and crumbs that jump out with each bite
+  // Drips off the bottom as it melts
   const juicy = new THREE.MeshPhysicalMaterial({ roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.1 })
-  const drips = new THREE.InstancedMesh(drip(tier), juicy, 9), crumbs = new THREE.InstancedMesh(chips[0], juicy, high ? 72 : 48)
-  const ICE = ['#dc0d24', '#9bd419', '#ffa183'].map((c) => new THREE.Color(c))
+  const drips = new THREE.InstancedMesh(drip(tier), juicy, 9)
+  const ICE = ['#dc0d24', '#9bd419'].map((c) => new THREE.Color(c))
   const dripSeeds = Array.from({ length: drips.count }, (_, i) => { drips.setColorAt(i, ICE[i % 2]); return { a: i * 2.4, p: pr(), v: 0.16 + pr() * 0.12, s: 0.7 + pr() * 0.6 } })
-  const crumbSeeds = Array.from({ length: crumbs.count }, (_, i) => { crumbs.setColorAt(i, ICE[i % 3]); return { a: pr() * TAU, out: 0.4 + pr() * 1.1, up: 0.5 + pr() * 1.1, s: 0.1 + 0.26 * pr() ** 2, spot: i } })
-  drips.frustumCulled = crumbs.frustumCulled = false
-  scene.add(drips); hero.group.add(crumbs)
+  drips.frustumCulled = false
+  scene.add(drips)
 
   // Blurry fruit right in front of the camera
   const softTex = [blurredSprite(renderer, env.texture, slices[0], flesh, 4, 1.45), blurredSprite(renderer, env.texture, berry, dusty, 4, 2.4), blurredSprite(renderer, env.texture, ring, flesh, 4, 1.35)]
@@ -157,7 +156,6 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     { wide: [[-1, -0.42, -1, -0.45], [0.42, 1, -1, -0.6]], tall: [[-1, 1, -1, -0.5]] },
     { wide: [[-1, -0.3, 0.15, 0.85], [0.36, 1, -0.95, 0]], tall: [[-1, 1, 0.5, 0.95], [-1, 1, -1, -0.42]] },
     { wide: [[-1, -0.36, -0.95, -0.2], [0.32, 1, 0.1, 0.9]], tall: [[-1, 1, 0.5, 0.95], [-1, 1, -1, -0.42]] },
-    { wide: [[0.26, 1, 0.1, 0.85], [-1, -0.32, -0.95, -0.1]], tall: [[-1, 1, 0.5, 0.95], [-1, 1, -1, -0.42]] },
     { wide: [[-0.7, 0.7, 0.5, 0.95], [-1, -0.42, -1, -0.5], [0.42, 1, -1, -0.5]], tall: [[-1, 1, 0.45, 0.95], [-1, 1, -1, -0.5]] },
   ]
 
@@ -185,7 +183,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     U.wipe.value = e
     if (juice > 0) { U.top.value.copy(COL[LAST].sky); U.low.value.copy(COL[LAST].low); U.nextTop.value.copy(YELLOW); U.nextLow.value.copy(YELLOW); U.wipe.value = juice }
     U.clouds.value = (1 - juice) * (1 - 0.35 * during(1, 0.8))
-    U.wild.value = storm; U.night.value = smoothstep(t, 3.5, 4) * (1 - juice)
+    U.wild.value = storm; U.night.value = smoothstep(t, LAST - 0.5, LAST) * (1 - juice)
     U.turn.value = time * 0.03 + t * 0.8 + v.blown * 0.16
     U.asp.value = W / H; U.c.value.set(0, tall ? 0.1 : -0.05)
 
@@ -193,10 +191,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     camera.position.set(px * 0.26 + Math.sin(time * 23) * 0.012 * gale, py * 0.16 + Math.sin(time * 29) * 0.012 * gale, pose('z') + Math.sin(Math.PI * e) * 0.4)
     camera.lookAt(px * 0.05, 0, 0)
 
-    // How much has been eaten. The picture follows what's left up and down the stick
-    const eating = during(3, 0.75), bite = v.bite * smoothstep(t, 2.5, 2.92) * (1 - smoothstep(t, 3.16, 3.4))
-    hero.bite(bite)
-    const drop = eating * (bite < 2 ? 0.52 * Math.max(0, bite - 1) : bite < 3 ? lerp(0.52, 0.95, bite - 2) : lerp(0.95, 0.75, bite - 3)) * (tall ? 0.8 : 1)
+    hero.bite(v.bite ?? 0)
     // Comes undone in the second scene
     const loose = smoothstep(t, 0.42, 0.95) * (1 - smoothstep(t, 1.22, 1.72)) * (1 - v.wound)
     hero.unwind(loose, time)
@@ -205,13 +200,13 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     const jolt = v.shake * v.shake
     // It jumps up out of the way while the box slides in below, then drops in through the open lid
     const b = t - LAST + 1, hop = smoothstep(b, 0.08, 0.44) * (1 - smoothstep(b, 0.66, 0.95)) * (tall ? 3.1 : 2.5)
-    holder.position.set(pose('x'), pose('y') + drop + Math.sin(time * 0.8) * 0.035 + Math.sin(time * 41) * 0.05 * jolt + hop, 0)
+    holder.position.set(pose('x'), pose('y') + Math.sin(time * 0.8) * 0.035 + Math.sin(time * 41) * 0.05 * jolt + hop, 0)
     holder.rotation.set(at('rx') - py * 0.05, 0, at('rz') + Math.sin(time * 0.5) * 0.015 + Math.sin(time * 33) * 0.09 * jolt + Math.sin(time * 2.3) * 0.07 * gale)
     holder.scale.setScalar(1)
     hero.group.rotation.y = at('ry') + px * 0.18 + Math.sin(time * 0.35) * 0.06 + v.spin + time * 0.25 * loose + v.blown * storm
 
     // Drips swell on the bottom edge, then let go and fall straight down
-    const melting = Math.max(1 - smoothstep(t, 0.12, 0.4), eating * (1 - smoothstep(bite, 2.6, 3.2)))
+    const melting = 1 - smoothstep(t, 0.12, 0.4)
     drips.visible = melting > 0.01
     if (drips.visible) {
       holder.updateMatrixWorld()
@@ -223,21 +218,6 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
       })
       drips.instanceMatrix.needsUpdate = true
     }
-    // Which bite is being taken, and how far through it is
-    const chew = Math.min(3, Math.floor(bite)), pop01 = bite - chew
-    crumbs.visible = bite > 0.02 && bite < 3.98 && pop01 > 0.02 && pop01 < 0.98
-    if (crumbs.visible) {
-      const mine = BITES.filter((b) => b[4] === chew + 1)
-      crumbSeeds.forEach((d, i) => {
-        const b = mine[d.spot % mine.length], f = pop01 * 1.15
-        pos.set(b[0] + Math.sin(d.a) * d.out * f, Math.min(TOP, b[2] + 0.3) + d.up * f * 1.5 - 1.9 * f * f, b[1] + Math.cos(d.a) * d.out * f)
-        const s = d.s * Math.sin(Math.PI * pop01) ** 0.6 + 1e-5
-        q.setFromEuler(eu.set(d.a + f * 5, d.a * 2, f * 4))
-        crumbs.setMatrixAt(i, m4.compose(pos, q, scl.set(s, s, s)))
-      })
-      crumbs.instanceMatrix.needsUpdate = true
-    }
-
     // The headline flies off as you start scrolling. The wind picks up for the storm
     ribbon.update(smoothstep(t, 0.04, 0.62), time, tall ? 0.9 : 1, v.spin)
     swirl.update(-0.1, 1.05, time * (1 + storm) + v.blown * 1.5, storm * lerp(0.25, 1, v.wind / 2))
@@ -305,7 +285,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     // The funnel. Everything in it goes round at its own height, faster lower down
     const near01 = clamp(1 - Math.abs(t - Math.round(t)) / 0.42, 0, 1), here = TEXT[clamp(Math.round(t), 0, LAST)][tall ? 'tall' : 'wide'], show = smoothstep(near01, 0, 0.6)
     const halfW = TAN * camera.aspect, wide = tall ? 0.6 : 1
-    const spread = wide * (1.12 + 0.3 * during(1, 0.7) - 0.16 * storm + 0.3 * eating + 0.45 * smoothstep(t, 3.4, 4)), tallness = lerp(2.5, 2.05, storm)
+    const spread = wide * (1.12 + 0.3 * during(1, 0.7) - 0.16 * storm + 0.45 * smoothstep(t, LAST - 0.6, LAST)), tallness = lerp(2.5, 2.05, storm)
     q2.setFromEuler(eu.set(at('rx') * 0.9, 0, at('rz') * 1.4))
     for (const l of layers) {
       l.mesh.count = storm > 0 ? l.seeds.length : l.calm
@@ -323,7 +303,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
         for (const [x0, x1, y0, y1] of here) hide = Math.max(hide, smoothstep(sx, x0 - 0.08, x0 + 0.04) * (1 - smoothstep(sx, x1 - 0.04, x1 + 0.08)) * smoothstep(sy, y0 - 0.12, y0) * (1 - smoothstep(sy, y1, y1 + 0.1)))
         const top = smoothstep(sy, 0.64, 0.8) * smoothstep(Math.abs(sx), 0.2, 0.34) // the menu
         // Only the storm gets to throw things right in front of the ice block
-        const close = (z > 0 ? 1 - storm : Math.max(eating, smoothstep(t, 3.4, 3.8))) * (1 - smoothstep(Math.abs(pos.x), 0.7 + 0.35 * during(0, 0.7), 1.05 + 0.35 * during(0, 0.7)))
+        const close = (z > 0 ? 1 - storm : smoothstep(t, LAST - 0.6, LAST - 0.2)) * (1 - smoothstep(Math.abs(pos.x), 0.7 + 0.35 * during(0, 0.7), 1.05 + 0.35 * during(0, 0.7)))
         const ends = smoothstep(h, 0, 0.1) * (1 - smoothstep(h, 0.9, 1))
         const s = d.s * ends * (d.late ? storm * smoothstep(v.wind + 0.6, i / l.seeds.length, i / l.seeds.length + 0.7) : 1) * (tall ? 0.8 : 1) * (1 - juice) * (1 - Math.min(1, Math.max(hide * show, top, close))) + 1e-5
         const tumble = time * 0.3 + t * 2 + v.blown * 1.6
@@ -344,7 +324,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
       n.m.material.opacity = 0.9 * rush * (1 - juice)
     })
 
-    if (cutout) { sky.mesh.visible = ribbon.mesh.visible = swirl.mesh.visible = drips.visible = crumbs.visible = false; for (const l of layers) l.mesh.visible = false; for (const n of near) n.m.visible = false }
+    if (cutout) { sky.mesh.visible = ribbon.mesh.visible = swirl.mesh.visible = drips.visible = false; for (const l of layers) l.mesh.visible = false; for (const n of near) n.m.visible = false }
     renderer.render(scene, camera)
   }
 
@@ -355,7 +335,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     await renderer.compileAsync(scene, camera)
     // A tiny picture sets things up just as well as a full one
     renderer.setPixelRatio(0.25)
-    const stops = [0, 0.6, 1, 2, 2.75, 3, 3.7, 4]
+    const stops = [0, 0.6, 1, 2, LAST - 0.3, LAST]
     for (const [i, t] of stops.entries()) {
       render({ ...REST, t, now: t })
       opts.onProgress?.(0.6 + (0.4 * (i + 1)) / stops.length)

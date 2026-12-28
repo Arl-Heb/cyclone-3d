@@ -8,12 +8,11 @@ export type SceneKey = Pose & { name: string; rx: number; ry: number; rz: number
 
 const TAU = Math.PI * 2
 
-// The sky goes through one summer day: morning, noon, a storm, sunset, then dusk
+// The sky goes through one summer day: morning, noon, a storm, then dusk
 export const SCENES: readonly SceneKey[] = [
   { name: 'twist', x: 0, y: -0.2, z: 7, rx: 0.2, ry: 0, rz: -0.13, sky: '#1595e6', low: '#c4f0ff', phone: { x: 0, y: 0, z: 10.4 } },
   { name: 'unwind', x: 0, y: -0.36, z: 8.3, rx: 0.34, ry: TAU * 0.75, rz: 0.1, sky: '#ffcb05', low: '#fff6a8', phone: { x: 0, y: 0.02, z: 11.6 } },
   { name: 'storm', x: 0, y: -0.3, z: 8, rx: 0.56, ry: TAU * 2, rz: -0.12, sky: '#08243d', low: '#23858a', phone: { x: 0, y: 0.12, z: 11.4 } },
-  { name: 'bite', x: 0, y: -0.86, z: 4.7, rx: 0.42, ry: TAU * 2 - 0.35, rz: 0.08, sky: '#ff8fa3', low: '#ffe6a6', phone: { x: 0, y: -0.02, z: 8.3 } },
   // In this one x and y are where the box goes, and the ice blocks follow it
   { name: 'box', x: 0, y: -1.02, z: 8, rx: 0.1, ry: 0.42, rz: 0, sky: '#1d1660', low: '#d8487f', phone: { x: 0, y: -0.45, z: 11 } },
 ]

@@ -59,7 +59,7 @@ export function makeScroll(opts: { calm: MediaQueryList; onChange: () => void })
     const hide = y > (phone.matches ? vh * 0.12 : afterTop - vh * 0.3) && (away ? turned - y < 30 : y - turned > 60)
     if (hide !== away) { header.classList.toggle('away', (away = hide)); turned = y }
     // Swap the menu to dark text when it's over a light section
-    const isInk = (at: number) => (document.documentElement.classList.contains('flat') ? at < boxes[0].bottom : at < afterTop && (state.t > LAST + 0.27 || [0, 1, 3].includes(Math.round(state.t)))) || lightBoxes.some((b) => b.top < at && b.bottom > at)
+    const isInk = (at: number) => (document.documentElement.classList.contains('flat') ? at < boxes[0].bottom : at < afterTop && (state.t > LAST + 0.27 || [0, 1].includes(Math.round(state.t)))) || lightBoxes.some((b) => b.top < at && b.bottom > at)
     const next = isInk(y + 40)
     if (next !== ink) header.classList.toggle('ink', (ink = next))
     gauge.classList.toggle('ink', isInk(y + vh - 60))

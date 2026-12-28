@@ -38,7 +38,7 @@ test.describe('with 3D', () => {
 
   test('text holds still while its scene plays', async ({ page }) => {
     await page.goto('/?tier=low'); await live(page)
-    for (const [t, id] of [[1.1, 'unwind'], [2.1, 'storm'], [3.1, 'bite'], [4.1, 'box']] as const) {
+    for (const [t, id] of [[1.1, 'unwind'], [2.1, 'storm'], [3.1, 'box']] as const) {
       await scene(page, t)
       const top = await page.locator(`#${id} .pin`).evaluate((e) => e.getBoundingClientRect().top)
       expect(Math.abs(top)).toBeLessThan(1)
@@ -63,8 +63,8 @@ test.describe('with 3D', () => {
         requestAnimationFrame(look)
       }))
     }
-    const down = [await at(0.5), await at(1.5), await at(3.6)]
-    const up = [await at(3.6), await at(1.5), await at(0.5)].reverse()
+    const down = [await at(0.5), await at(1.5), await at(2.6)]
+    const up = [await at(2.6), await at(1.5), await at(0.5)].reverse()
     expect(new Set(down).size).toBe(3)
     // Graphics cards round see-through layers up or down by a hair, so a few pixels can
     // be one shade out. Anything you could actually see still fails
@@ -97,7 +97,7 @@ test.describe('with 3D', () => {
     await expect(grab).not.toHaveAttribute('aria-valuenow', '60')
   })
 
-  test('ropes, wind, bites and box all respond', async ({ page }) => {
+  test('ropes, wind and box all respond', async ({ page }) => {
     await page.goto('/?tier=low'); await live(page)
     await scene(page, 1.05)
     await page.locator('#rewind').click(); await expect(page.locator('#rewind')).toHaveText('Undo it again')
@@ -106,14 +106,6 @@ test.describe('with 3D', () => {
     await expect(page.locator('#wind-note')).toContainText('towel')
     await expect(page.locator('[data-wind="1"]')).toHaveAttribute('aria-pressed', 'false')
     await scene(page, 3.05)
-    // Tapping the ice block takes a bite, and so does the button
-    const b = (await page.locator('#grab').boundingBox())!
-    await page.mouse.click(b.x + b.width / 2, b.y + b.height * 0.4)
-    await expect(page.locator('#bite-out')).toContainText('Getting there')
-    await page.locator('#bite-next').click(); await expect(page.locator('#bite-out')).toContainText('Nearly gone')
-    await page.locator('#bite-next').click(); await expect(page.locator('#bite-next')).toHaveText('Start a new one')
-    await page.locator('#bite-next').click(); await expect(page.locator('#bite-out')).toContainText('Untouched')
-    await scene(page, 4.05)
     await page.locator('#lid').click(); await expect(page.locator('#lid')).toHaveText('Open it again')
   })
 
@@ -129,9 +121,7 @@ test.describe('with 3D', () => {
     await expect(first('unwind')).not.toHaveCSS('transform', 'none')
     await scene(page, 2); await page.locator('[data-wind="0"]').click()
     await expect(first('storm')).toHaveCSS('transform', 'none')
-    await scene(page, 3); await page.locator('#bite-next').click()
-    await expect(page.locator('#t-bite')).toHaveAttribute('data-bites', '2')
-    await scene(page, 4); await page.locator('#lid').click()
+    await scene(page, 3); await page.locator('#lid').click()
     await expect(first('box')).not.toHaveCSS('transform', 'none')
   })
 
@@ -148,7 +138,7 @@ test.describe('with 3D', () => {
     test.skip(isPhone(page), 'phones never get this one')
     const bad = watch(page)
     await page.goto('/?tier=high'); await live(page)
-    await scene(page, 1); await scene(page, 4)
+    await scene(page, 1); await scene(page, 3)
     expect(bad).toEqual([])
   })
 })
@@ -157,7 +147,7 @@ test.describe('getting around', () => {
   test('links land where they say', async ({ page }) => {
     await page.goto('/?tier=none'); await flat(page)
     const links = isPhone(page) ? '#menu nav a' : '.links a'
-    for (const hash of ['#eat', '#inside', '#bite', '#box']) {
+    for (const hash of ['#eat', '#inside', '#storm', '#box']) {
       // The menu hides on the way down, so nudge up to bring it back like a person would
       // The last glide can still be finishing, so keep trying until it sticks
       await expect(async () => {

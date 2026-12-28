@@ -59,7 +59,7 @@ function makeSkin(rows: number, cols: number) {
 
 // Each row is one bite: x, z, how deep it ends up, how wide, and which bite it belongs to.
 // The first is the one off the front corner, and the rest come in threes that go right across
-export const BITES: [number, number, number, number, number][] = [
+const BITES: [number, number, number, number, number][] = [
   [0.17, 0.25, 0.98, 0.33, 1],
   [0.17, 0.16, 0.7, 0.62, 2], [-0.2, 0.08, 0.79, 0.62, 2], [0.02, -0.22, 0.83, 0.62, 2],
   [-0.15, 0.17, 0.04, 0.62, 3], [0.21, 0.06, 0.12, 0.62, 3], [-0.03, -0.22, 0.17, 0.62, 3],

@@ -1,5 +1,5 @@
 // Cuts the scene headings into letters, so each heading can do what its scene is doing:
-// one hangs loose, one gets blown about and one ducks into the box. style.css does the moving
+// one hangs loose, one gets blown about and one gets squashed by the lid. style.css does the moving
 export function makeLetters() {
   for (const id of ['t-unwind', 't-storm', 't-box']) {
     const h = document.getElementById(id)!, name = h.textContent!.replace(/\s+/g, ' ').trim()

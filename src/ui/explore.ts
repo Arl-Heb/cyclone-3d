@@ -10,20 +10,12 @@ const WIND = [
   'Peach, pineapple and blueberry, all going the same way round.',
   'Hold on to your towel.',
 ]
-const BITES = [
-  ['Untouched', 'Go on, somebody has to start.'],
-  ['First bite', 'Straight off the top corner.'],
-  ['Getting there', 'You can see right down the middle.'],
-  ['Nearly gone', 'Now it’s a race with the drips.'],
-  ['Just the stick', 'There are six more coming up.'],
-]
-
-type Hands = Pick<View, 'spin' | 'shake' | 'wound' | 'wind' | 'blown' | 'bite' | 'shut'>
+type Hands = Pick<View, 'spin' | 'shake' | 'wound' | 'wind' | 'blown' | 'shut'>
 
 // All the bits you can play with. want is where each thing is heading, and live
 // is where it's got to, so everything eases instead of jumping
 export function makeExplore(calm: MediaQueryList, onChange: () => void) {
-  const live: Hands = { spin: 0, shake: 0, wound: 0, wind: 1, blown: 0, bite: 1, shut: 0 }
+  const live: Hands = { spin: 0, shake: 0, wound: 0, wind: 1, blown: 0, shut: 0 }
   const want = { ...live }
   let coast = 0, grabbedAt = 0, t = 0
 
@@ -39,8 +31,8 @@ export function makeExplore(calm: MediaQueryList, onChange: () => void) {
   makeDrag(grab, {
     move: (dx) => { coast = 0; turn(dx * 0.0095) },
     release: (speed) => { coast = calm.matches ? 0 : Math.max(-9, Math.min(9, speed * 9.5)); onChange() },
-    // While you're eating it, a tap is a bite. Any other time it just gives it a shake
-    tap: () => { if (Math.abs(t - 3) < 0.5) chomp(); shake() },
+    // A tap gives it a shake
+    tap: shake,
     key: (dir) => turn((dir * TAU) / 12),
   })
 
@@ -62,20 +54,6 @@ export function makeExplore(calm: MediaQueryList, onChange: () => void) {
     onChange()
   }))
 
-  // Eat it, by tapping the ice block or the button
-  const out = $('bite-out'), next = $('bite-next'), heading = $('t-bite')
-  function chomp() {
-    want.bite = (want.bite + 1) % BITES.length
-    const [name, line] = BITES[want.bite]
-    out.querySelector('b')!.textContent = name; out.querySelector('span')!.textContent = line
-    next.textContent = want.bite === BITES.length - 1 ? 'Start a new one' : 'Take a bite'
-    // The heading melts a bit more each time, and loses a bite too
-    heading.dataset.bites = String(want.bite)
-    heading.style.setProperty('--melt', String(1979 + want.bite * 14))
-    onChange()
-  }
-  next.addEventListener('click', chomp)
-
   let place = ''
   return {
     live, shake,
@@ -86,7 +64,7 @@ export function makeExplore(calm: MediaQueryList, onChange: () => void) {
       // Scrolling on turns it back round to the front
       if (want.spin && Math.abs(t - grabbedAt) > 0.55) { coast = 0; const home = Math.round(want.spin / TAU) * TAU; live.spin -= home; want.spin = 0; describe() }
       let moving = coast !== 0 || live.shake > 0
-      for (const k of ['spin', 'wound', 'wind', 'bite', 'shut'] as const) {
+      for (const k of ['spin', 'wound', 'wind', 'shut'] as const) {
         const gap = want[k] - live[k]
         if (calm.matches || Math.abs(gap) < 0.0005) { live[k] = want[k]; continue }
         live[k] += gap * (1 - Math.exp(-(k === 'spin' ? FOLLOW.spin : FOLLOW.choice) * dt))
