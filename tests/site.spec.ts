@@ -200,7 +200,7 @@ test.describe('getting around', () => {
     await page.evaluate(() => scrollTo(0, 1e6)); await page.waitForTimeout(500)
     await expect(page.locator('.picks a')).toHaveText(['Ingredients', 'Where to buy'])
     expect(await page.locator('.picks').evaluate((e) => { const r = e.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight })).toBe(true)
-    for (const [id, name] of [['ingredients', 'What’s in it'], ['where-to-buy', 'Where to buy']] as const) {
+    for (const [id, name] of [['ingredients', 'Made\\sto twist'], ['where-to-buy', 'Where to buy']] as const) {
       const link = page.locator(`.picks [href="#${id}"]`), sheet = page.locator(`#${id}`)
       // Every way back: the button, Escape and the browser's own back button
       for (const back of [() => sheet.locator('.panel-close').click(), () => page.keyboard.press('Escape'), () => page.goBack()]) {

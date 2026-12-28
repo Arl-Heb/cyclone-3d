@@ -172,12 +172,11 @@ html.menu-open { overflow: hidden; }
 .bands, .rail { grid-area: 1 / 1; }
 .band { position: relative; display: grid; align-content: center; justify-items: start; gap: 24px; min-height: 76vh; padding: calc(var(--lean) + 48px) 50vw calc(var(--lean) + 56px) max(var(--gut), calc(50vw - 760px + var(--gut))); margin-top: calc(var(--lean) * -1); clip-path: polygon(0 var(--lean), 100% 0, 100% 100%, 0 100%); background: var(--bg); color: var(--text, var(--ink)); }
 .band.first { min-height: calc(100vh - var(--bar)); min-height: calc(100dvh - var(--bar)); margin-top: 0; clip-path: none; }
-.band.first h2 { color: var(--red); font-size: clamp(min(52px, 14.4vw), 7.4vw, 136px); }
+.band.first h2 { color: var(--red); font-size: clamp(min(52px, 13vw), 7.4vw, 136px); }
 .water { --bg: #37b4f0; }
 .water h3 { font-size: clamp(52px, 8.6vw, 156px); }
 .juice { --bg: #ffb3a0; }
-.juice b { display: block; font-weight: 400; font-size: 2.6em; line-height: .9; color: var(--red); }
-.gulp { width: min(100%, 520px); height: 64px; border-radius: 24px; background: linear-gradient(90deg, var(--red) 11%, #fff 0); }
+.juice h3 { font-size: clamp(min(52px, 14.4vw), 7vw, 128px); color: var(--red); }
 .sweet { --bg: #b52c66; --text: #fff; }
 .dye { --bg: #1d1660; --text: #fff; }
 .rest { --bg: #11595e; --text: #fff; }
@@ -193,6 +192,7 @@ html.menu-open { overflow: hidden; }
 .allergy { position: relative; z-index: 2; display: grid; gap: 20px; padding: 72px max(var(--gut), calc(50vw - 760px + var(--gut))) max(72px, env(safe-area-inset-bottom)); background: var(--lime); }
 .allergy h3 { max-width: 18em; font-size: clamp(28px, 3.8vw, 68px); }
 .allergy p { max-width: 38em; }
+.allergy .lead { font-weight: 650; }
 
 /* where to buy. two halves split on the same lean, one ice block or the whole box */
 .shops { --bg: var(--lime); }
@@ -237,8 +237,6 @@ html.menu-open { overflow: hidden; }
   .band.first { height: calc(100svh - var(--bar)); min-height: 560px; align-content: start; padding-top: 24px; gap: 16px; }
   .rail { width: 100%; height: calc(100svh - var(--bar)); min-height: 560px; padding: 210px var(--gut) 56px; }
   .rail img { position: static; height: 100%; }
-  .juice b { font-size: 3em; }
-  .gulp { height: 56px; border-radius: 20px; }
   .shops h2 { padding-block: 8px 24px; }
   .spots { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
   .spot, .many { gap: 12px; padding: 20px var(--gut); }
