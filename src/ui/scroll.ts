@@ -94,16 +94,24 @@ export function makeScroll(opts: { calm: MediaQueryList; onChange: () => void })
     const target = a && document.querySelector<HTMLElement>(a.hash)
     if (!a || !target || e.defaultPrevented || e.metaKey || e.ctrlKey) return
     e.preventDefault()
-    history.replaceState(null, '', a.hash === '#top' ? location.pathname + location.search : a.hash)
     goTo(target, a.classList.contains('skip'))
   })
+
+  // The 3D always starts from the top, even after a refresh or coming back from another site.
+  // Browsers like to put you back where you were, so that's switched off
+  const toTop = () => { scrollTo(0, 0); lenis?.scrollTo(0, { immediate: true, force: true }) }
+  history.scrollRestoration = 'manual'
+  if (document.getElementById(location.hash.slice(1))?.tagName !== 'DIALOG') history.replaceState(null, '', location.pathname + location.search)
+  addEventListener('load', toTop, { once: true })
+  addEventListener('pageshow', (e) => { if (e.persisted) toTop() })
+  toTop()
 
   setup(); measure()
   // Fonts and pictures can change the page height, so measure again when they do
   new ResizeObserver(measure).observe(document.body)
 
   return {
-    state, measure, goTo,
+    state, measure, goTo, toTop,
     // Moves the glide along. Says whether it's still going
     frame(now: number) { lenis?.raf(now); update(); return Boolean(lenis?.isScrolling) },
     // Stops the page moving behind a menu. The 3D takes a rest too, once it's properly covered

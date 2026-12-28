@@ -1,8 +1,16 @@
 <!doctype html><link rel="stylesheet" href="/src/style.css"><body style="margin:0"><canvas id="c" style="display:block;width:100vw;height:100vh"></canvas><script type="module">
-// Draws the poster for devices that can't run the 3D (1600x900 and 900x1600)
+// Draws the poster for devices that can't run the 3D (1600x900 and 900x1600), or with
+// ?k=single, unwound or box, one of the see-through pictures on the other two pages (1000x1400, box 1400x1200)
+import { SCENES } from '/src/config.ts'
 import { createStage, REST } from '/src/three/stage.ts'
 await document.fonts.load('100px "Climate Crisis Variable"')
-const s = await createStage(document.getElementById('c'), { tier: 'high' }); await s.warm()
-const go = () => { s.render({ ...REST, time: 1.5 }); requestAnimationFrame(go) }; go()
+const kind = new URLSearchParams(location.search).get('k')
+const t = { unwound: 1, box: 3 }[kind] ?? 0
+if (kind) document.body.style.background = 'none'
+if (kind === 'single') { Object.assign(SCENES[0], { rx: 0.3, ry: 0.4, rz: -0.2 }); Object.assign(SCENES[0].phone, { y: 0.1, z: 7.4 }) }
+if (kind === 'unwound') Object.assign(SCENES[1].phone, { y: 0.02, z: 7.8 })
+if (kind === 'box') Object.assign(SCENES[3], { y: -0.9, z: 8.2 })
+const s = await createStage(document.getElementById('c'), { tier: 'high', cutout: Boolean(kind) }); await s.warm()
+const go = () => { s.render({ ...REST, time: 1.5, t }); requestAnimationFrame(go) }; go()
 document.title = 'ready'
 </script></body>

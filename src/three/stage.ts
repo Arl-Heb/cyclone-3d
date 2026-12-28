@@ -38,9 +38,10 @@ const SLOTS: [number, number, number, number][] = [
 export type Stage = Awaited<ReturnType<typeof createStage>>
 
 // Builds the whole 3D scene and gives back what main.ts needs to run it
-export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier; onProgress?: (k: number) => void }) {
-  const { tier } = opts, high = tier === 'high'
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: devicePixelRatio < 2 || !high, powerPreference: 'high-performance' })
+export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier; cutout?: boolean; onProgress?: (k: number) => void }) {
+  // cutout leaves out the sky and the fruit, for making the pictures on the other pages
+  const { tier, cutout = false } = opts, high = tier === 'high'
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: cutout, antialias: devicePixelRatio < 2 || !high, powerPreference: 'high-performance' })
   renderer.toneMapping = THREE.NeutralToneMapping
   renderer.toneMappingExposure = 1.02
   renderer.shadowMap.enabled = high
@@ -310,6 +311,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
       n.m.material.opacity = 0.9 * rush
     })
 
+    if (cutout) { sky.mesh.visible = ribbon.mesh.visible = swirl.mesh.visible = drips.visible = false; for (const l of layers) l.mesh.visible = false; for (const n of near) n.m.visible = false }
     renderer.render(scene, camera)
   }
 

@@ -200,18 +200,18 @@ test.describe('getting around', () => {
     await page.evaluate(() => scrollTo(0, 1e6)); await page.waitForTimeout(500)
     await expect(page.locator('.picks a')).toHaveText(['Ingredients', 'Where to buy'])
     expect(await page.locator('.picks').evaluate((e) => { const r = e.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight })).toBe(true)
-    const before = await page.evaluate(() => scrollY)
     for (const [id, name] of [['ingredients', 'What’s in it'], ['where-to-buy', 'Where to buy']] as const) {
       const link = page.locator(`.picks [href="#${id}"]`), sheet = page.locator(`#${id}`)
       // Every way back: the button, Escape and the browser's own back button
       for (const back of [() => sheet.locator('.panel-close').click(), () => page.keyboard.press('Escape'), () => page.goBack()]) {
-        await link.click(); await expect(sheet).toBeVisible()
+        await page.evaluate(() => scrollTo(0, 1e6)); await link.click(); await expect(sheet).toBeVisible()
         expect(new URL(page.url()).hash).toBe(`#${id}`); await expect(page).toHaveTitle(new RegExp(name))
         expect(await sheet.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
         await back()
-        await expect(sheet).toBeHidden(); await expect(link).toBeFocused()
+        await expect(sheet).toBeHidden()
         await expect.poll(() => new URL(page.url()).hash).toBe(''); await expect(page).toHaveTitle(/Twist it up/)
-        expect(await page.evaluate(() => scrollY)).toBe(before)
+        // Coming back always starts the 3D from the top
+        await page.waitForTimeout(150); expect(await page.evaluate(() => scrollY)).toBe(0)
       }
     }
     // A long page scrolls by itself, without moving the one behind
@@ -226,12 +226,25 @@ test.describe('getting around', () => {
     await page.goBack(); await expect(page.locator('#where-to-buy')).toBeHidden()
   })
 
-  test('a link straight to a page opens it, and the shop links are real', async ({ page }) => {
-    await page.goto('/?tier=none#where-to-buy'); await flat(page)
-    await expect(page.locator('#where-to-buy')).toBeVisible()
-    const links = await page.locator('#where-to-buy li a').evaluateAll((l) => (l as HTMLAnchorElement[]).map((a) => [a.hostname, a.target, a.rel]))
-    expect(links).toEqual(['www.woolworths.co.nz', 'www.paknsave.co.nz', 'www.newworld.co.nz'].map((h) => [h, '_blank', 'noopener noreferrer']))
+  test('a link straight to a page opens it, with its pictures', async ({ page }) => {
+    for (const id of ['ingredients', 'where-to-buy']) {
+      await page.goto('about:blank'); await page.goto(`/?tier=none#${id}`); await flat(page)
+      const sheet = page.locator(`#${id}`); await expect(sheet).toBeVisible()
+      await expect.poll(() => sheet.locator('img').evaluateAll((l) => l.length > 0 && (l as HTMLImageElement[]).every((i) => i.complete && i.naturalWidth > 0))).toBe(true)
+      // Nothing gets cut off at the sides, headings included
+      expect(await sheet.evaluate((d) => [...d.querySelectorAll('h2, h3, p, dd')].filter((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right > innerWidth - 8 }).map((e) => e.textContent))).toEqual([])
+    }
+    await expect(page.locator('.spot h3')).toHaveText(['Your local dairy or gas station', 'Your nearest supermarket'])
     await page.locator('#where-to-buy .name').click(); await expect(page.locator('#where-to-buy')).toBeHidden()
+  })
+
+  test('the 3D page always starts at the top', async ({ page }) => {
+    const y = () => page.evaluate(() => scrollY)
+    await page.goto('/?tier=none'); await flat(page)
+    await page.evaluate(() => scrollTo(0, 1500)); await page.waitForTimeout(300)
+    await page.reload(); await flat(page); await page.waitForTimeout(500); expect(await y()).toBe(0)
+    await page.goto('about:blank'); await page.goto('/?tier=none#box'); await flat(page); await page.waitForTimeout(500); expect(await y()).toBe(0)
+    await page.evaluate(() => scrollTo(0, 1500)); await page.goto('about:blank'); await page.goBack(); await page.waitForTimeout(800); expect(await y()).toBe(0)
   })
 
   test('menu hides going down on phones, and comes back going up or at the end', async ({ page }) => {
@@ -242,14 +255,6 @@ test.describe('getting around', () => {
     await page.evaluate(() => scrollBy(0, -200)); await expect.poll(top).toBeGreaterThan(40)
     await page.evaluate(() => scrollBy(0, 500)); await expect.poll(top).toBeLessThanOrEqual(0)
     await page.evaluate(() => scrollTo(0, 1e6)); await expect.poll(top).toBeGreaterThan(40)
-  })
-
-  test('ingredients open one at a time', async ({ page }) => {
-    await page.goto('/?tier=none'); await flat(page)
-    await page.evaluate(() => scrollTo(0, 1e6)); await page.locator('.picks [href="#ingredients"]').click()
-    await page.getByText('Citric acid', { exact: true }).click()
-    await expect(page.getByText('same sharpness')).toBeVisible()
-    await expect(page.locator('.ledger details[open]')).toHaveCount(1)
   })
 })
 
@@ -281,7 +286,7 @@ test.describe('when things go wrong', () => {
     await page.evaluate(() => document.getElementById('loader')!.getAnimations().forEach((a) => a.finish()))
     await expect(page.locator('#loader')).toBeHidden()
     await expect(page.locator('h1')).toBeVisible()
-    await expect(page.locator('.ledger summary')).toHaveCount(8)
+    await expect(page.locator('.band')).toHaveCount(6)
   })
   test('motion turned off means no gliding and no fading', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })

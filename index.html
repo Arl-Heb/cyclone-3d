@@ -104,30 +104,62 @@
 
   <!-- The two pages behind the buttons on the last screen. They have their own addresses,
        /#ingredients and /#where-to-buy, and the 3D stops while one is open -->
-  <!-- The ingredients list is an ice block too. Every band of the twist opens up -->
+  <!-- The unwound ice block stays put while bands of colour slide past behind it.
+       Everything here is off the label, on the Streets New Zealand site -->
   <dialog class="panel inside" id="ingredients" aria-labelledby="t-inside" data-lenis-prevent>
     <div class="panel-top">
       <a class="name" href="#top">Cyclone</a><span class="tag">Unofficial concept</span>
       <nav aria-label="Pages"><a href="#ingredients" aria-current="page">Ingredients</a><a href="#where-to-buy">Where to buy</a></nav>
       <button class="panel-close" type="button">Back</button>
     </div>
-    <div class="wrap">
-      <div class="intro">
-        <h2 id="t-inside">What’s in it</h2>
-        <p class="lead">Every band is something off the label. Tap one to see what it’s doing in there.</p>
-        <p class="small">Taken from shop listings for the Cyclone multipack. Recipes change, so check the pack if you have an allergy.</p>
+    <div class="peel">
+      <div class="bands">
+        <section class="band first">
+          <h2 id="t-inside">What’s in it</h2>
+          <p class="lead">Everything on the label, and what it’s doing in there.</p>
+        </section>
+        <section class="band water">
+          <h3>Water</h3>
+          <p class="lead">Most of it. It’s an ice block, after all.</p>
+        </section>
+        <section class="band juice">
+          <h3><b>11%</b> apple juice</h3>
+          <!-- An ice block lying down, with 11% of it coloured in -->
+          <div class="gulp" aria-hidden="true"></div>
+          <p class="lead">The only juice on the label. It’s made up from concentrate.</p>
+        </section>
+        <section class="band sweet">
+          <h3>Three sugars</h3>
+          <dl>
+            <div><dt>Sugar</dt><dd>The main sweet one.</dd></div>
+            <div><dt>Glucose</dt><dd>Helps stop the ice setting rock hard.</dd></div>
+            <div><dt>Dextrose</dt><dd>Just a little, made from wheat.</dd></div>
+          </dl>
+        </section>
+        <section class="band dye">
+          <h3>Four colours</h3>
+          <dl>
+            <div style="--c: #d00a20; --on: #fff"><dt>Carmine</dt><dd>Red. It comes from insects, so it isn’t one for vegans.</dd></div>
+            <div style="--c: #ff9a2e"><dt>Beta carotene</dt><dd>Orange, like carrots.</dd></div>
+            <div style="--c: #a8d52b"><dt>Chlorophyllin</dt><dd>Green, made from the green in plants.</dd></div>
+            <div style="--c: #ffdf12"><dt>Curcumin</dt><dd>Yellow, from turmeric.</dd></div>
+          </dl>
+        </section>
+        <section class="band rest">
+          <h3>And the rest</h3>
+          <dl>
+            <div><dt>Flavours</dt><dd>Where the peach, pineapple and blueberry come from.</dd></div>
+            <div><dt>Citric acid</dt><dd>The same sharpness you get from a lemon.</dd></div>
+            <div><dt>Vegetable gums</dt><dd>Locust bean gum and carrageenan. They help stop big, crunchy ice crystals.</dd></div>
+          </dl>
+        </section>
       </div>
-      <div class="pop-list"><div class="bands"><div class="ledger">
-        <details name="ingredient"><summary><span>Water</span></summary><p>Most of it. It’s an ice block, after all.</p></details>
-        <details name="ingredient" open><summary><span>Apple juice, 11%</span></summary><p>The real juice in the mix. It’s made up from concentrate.</p></details>
-        <details name="ingredient"><summary><span>Sugar and glucose</span></summary><p>Sweetness, and they keep the ice soft enough to bite.</p></details>
-        <details name="ingredient"><summary><span>Vegetable gums</span></summary><p>Locust bean gum and carrageenan. They help stop big, crunchy ice crystals.</p></details>
-        <details name="ingredient"><summary><span>Citric acid</span></summary><p>The same sharpness you get from a lemon.</p></details>
-        <details name="ingredient"><summary><span>Flavours</span></summary><p>Where the peach, pineapple and blueberry come from.</p></details>
-        <details name="ingredient"><summary><span>Colours</span></summary><p>Carmine, beta carotene, chlorophyllin and curcumin. Carmine comes from insects, so it isn’t one for vegans.</p></details>
-        <details name="ingredient"><summary><span>Dextrose</span></summary><p>Another sugar, made from wheat.</p></details>
-      </div></div></div>
+      <div class="rail"><img src="/src/assets/unwound.webp" alt="A Cyclone coming undone: a red rope and a green rope around a pale peach core" width="820" height="1300" fetchpriority="low" decoding="async"></div>
     </div>
+    <section class="allergy">
+      <h3>Contains wheat and gluten. May contain milk.</h3>
+      <p>From the label on the Streets New Zealand site, December 2026. Recipes change, so check the pack if you have an allergy.</p>
+    </section>
   </dialog>
 
   <dialog class="panel shops" id="where-to-buy" aria-labelledby="t-shops" data-lenis-prevent>
@@ -136,16 +168,17 @@
       <nav aria-label="Pages"><a href="#ingredients">Ingredients</a><a href="#where-to-buy" aria-current="page">Where to buy</a></nav>
       <button class="panel-close" type="button">Back</button>
     </div>
-    <div class="wrap">
-      <h2 id="t-shops">Where to buy</h2>
-      <p class="lead">For the real ones, try the supermarket freezer. Each of these opens the shop’s own page.</p>
-      <ul>
-        <li><a href="https://www.woolworths.co.nz/shop/productdetails?stockcode=199982" target="_blank" rel="noopener noreferrer"><b>Woolworths</b><span>Box of eight</span><span class="sr">, opens in a new tab</span></a></li>
-        <li><a href="https://www.paknsave.co.nz/shop/product/5012975-EA-000" target="_blank" rel="noopener noreferrer"><b>Pak’nSave</b><span>Box of eight</span><span class="sr">, opens in a new tab</span></a></li>
-        <li><a href="https://www.newworld.co.nz/shop/product/5015423_ea_000nw" target="_blank" rel="noopener noreferrer"><b>New World</b><span>One at a time</span><span class="sr">, opens in a new tab</span></a></li>
-      </ul>
-      <p class="small">Shops found in December 2026. The six pack on this site only turned up at Aldi in Australia, so look for the box of eight here. Stock changes from store to store, so check before you go. Nobody paid to be on this list.</p>
-    </div>
+    <h2 id="t-shops">Where to buy</h2>
+    <ul class="spots">
+      <li class="spot one">
+        <img src="/src/assets/single.webp" alt="A single Cyclone" width="540" height="1300" fetchpriority="low" decoding="async">
+        <div><p class="lead">Just the one</p><h3>Your local dairy or gas station</h3></div>
+      </li>
+      <li class="spot many">
+        <img src="/src/assets/box.webp" alt="An open box of Cyclones" width="932" height="1000" fetchpriority="low" decoding="async">
+        <div><p class="lead">A whole box</p><h3>Your nearest supermarket</h3></div>
+      </li>
+    </ul>
   </dialog>
 
   <script type="module" src="/src/main.ts"></script>

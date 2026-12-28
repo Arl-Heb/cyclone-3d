@@ -16,7 +16,7 @@ export function makeMenu(scroll: Scroll) {
     document.title = here ? `${here.querySelector('h2')!.textContent}: Cyclone (unofficial)` : title
     scroll.hold(open)
   }
-  const show = (d: HTMLDialogElement) => { if (d.open) return; d.showModal(); d.scrollTop = 0; sync() }
+  const show = (d: HTMLDialogElement) => { if (d.open) return; d.showModal(); if (d !== menu) { d.tabIndex = -1; d.focus() } d.scrollTop = 0; sync() }
 
   // Shows whichever page the address asks for, or none. The browser's own back and
   // forward buttons come through here too
@@ -33,6 +33,8 @@ export function makeMenu(scroll: Scroll) {
         else history.replaceState(null, '', location.pathname + location.search)
       }
       sync()
+      // Going back to the 3D always means going back to the start of it
+      if (!all.some((o) => o.open)) { scroll.toTop(); document.getElementById('top')!.focus({ preventScroll: true }) }
     })
     d.querySelector('.panel-close')!.addEventListener('click', () => d.close())
   })
@@ -54,7 +56,7 @@ export function makeMenu(scroll: Scroll) {
       if (inside && inside !== menu) history.replaceState(history.state, '', a.hash)
       else history.pushState({ page: true }, '', a.hash)
       match()
-    } else if (inside && inside !== menu) { history.replaceState(null, '', a.hash); match() }
+    } else if (inside && inside !== menu) { history.replaceState(null, '', location.pathname + location.search); match() }
   }, true)
   // So a link straight to one of the pages opens it
   match()
