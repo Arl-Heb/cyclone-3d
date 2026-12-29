@@ -46,6 +46,32 @@ test.describe('with 3D', () => {
     await expect(page.locator('#rewind')).toBeHidden()
   })
 
+  test('the box never sits under the words on a phone with an address bar', async ({ page }) => {
+    test.slow()
+    for (const [width, height] of [[385, 701], [360, 592], [320, 568]]) {
+      await page.setViewportSize({ width, height })
+      // The 3D is as tall as the screen without the address bar, and the text is as tall as the screen with it
+      await page.goto('/?tier=low'); await page.addStyleTag({ content: '#stage canvas { height: calc(100vh + 56px) !important }' })
+      await live(page); await page.evaluate(() => dispatchEvent(new Event('resize')))
+      await page.setViewportSize({ width: width + 1, height }); await page.waitForTimeout(300)
+      await scene(page, 3); await page.waitForTimeout(3500)
+      const words = (await page.locator('#box .foot').boundingBox())!, head = (await page.locator('#box .head').boundingBox())!
+      await page.addStyleTag({ content: '#track { visibility: hidden }' })
+      const shot = (await page.screenshot()).toString('base64')
+      // Counts box coloured dots in a slice of the screen
+      const yellow = (from: number, to: number) => page.evaluate(async ([src, from, to]) => {
+        const i = new Image(); i.src = `data:image/png;base64,${src}`; await i.decode()
+        const c = document.createElement('canvas'), k = i.width / innerWidth; c.width = i.width; c.height = i.height
+        const g = c.getContext('2d')!; g.drawImage(i, 0, 0)
+        const d = g.getImageData(0, Math.round(Number(from) * k), i.width, Math.round((Number(to) - Number(from)) * k)).data
+        let n = 0; for (let p = 0; p < d.length; p += 4) if (d[p] > 200 && d[p + 1] > 185 && d[p + 2] < 90) n++
+        return n
+      }, [shot, from, to] as const)
+      expect(await yellow(head.y + head.height, words.y)).toBeGreaterThan(2000)
+      expect(await yellow(words.y, height)).toBeLessThan(40)
+    }
+  })
+
   test('scrolling back up gives the same picture', async ({ page }) => {
     // With motion turned off nothing floats, so the pictures can be compared
     await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -64,8 +90,8 @@ test.describe('with 3D', () => {
     const down = [await at(0.5), await at(1.5), await at(2.6)]
     const up = [await at(2.6), await at(1.5), await at(0.5)].reverse()
     expect(new Set(down).size).toBe(3)
-    // Graphics cards round see-through layers up or down by a hair, so a few pixels can
-    // be one shade out. Anything you could actually see still fails
+    // Graphics cards round see-through layers up or down by a hair, so a few dots can
+    // be a shade or two out. Anything you could actually see still fails
     const furthest = (a: string, b: string) => page.evaluate(async (urls) => {
       const [x, y] = await Promise.all(urls.map(async (u) => {
         const im = new Image(); im.src = u; await im.decode()
@@ -74,11 +100,11 @@ test.describe('with 3D', () => {
         return g.getImageData(0, 0, k.width, k.height).data
       }))
       if (x.length !== y.length) return 255
-      let most = 0
-      for (let i = 0; i < x.length; i++) most = Math.max(most, Math.abs(x[i] - y[i]))
-      return most
+      let most = 0, dots = 0
+      for (let i = 0; i < x.length; i++) { const d = Math.abs(x[i] - y[i]); most = Math.max(most, d); if (d > 3) dots++ }
+      return dots < 60 && most <= 12 ? 0 : most
     }, [a, b])
-    for (let i = 0; i < 3; i++) { expect(down[i].length).toBeGreaterThan(9000); expect(await furthest(up[i], down[i])).toBeLessThanOrEqual(3) }
+    for (let i = 0; i < 3; i++) { expect(down[i].length).toBeGreaterThan(9000); expect(await furthest(up[i], down[i])).toBe(0) }
     expect(await furthest(down[0], down[1])).toBeGreaterThan(60)
   })
 

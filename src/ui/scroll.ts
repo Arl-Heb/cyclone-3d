@@ -5,7 +5,7 @@ const all = (s: string) => [...document.querySelectorAll<HTMLElement>(s)]
 
 // Looks after everything to do with scrolling: where you are, which text shows,
 // what colour the menu is, and gliding to sections
-export function makeScroll(opts: { calm: MediaQueryList; onChange: () => void }) {
+export function makeScroll(opts: { calm: MediaQueryList; onChange: () => void; onMeasure: () => void }) {
   const { calm } = opts
   const track = document.getElementById('track')!
   const header = document.querySelector('header')!, gauge = document.getElementById('gauge')!
@@ -18,6 +18,8 @@ export function makeScroll(opts: { calm: MediaQueryList; onChange: () => void })
   let vh = 1, unit = 1, end = 1, boxes: Box[] = [], linkTops: number[] = []
   const state = { t: 0, covered: false }
   let y = scrollY, turned = scrollY, away = false, ink: boolean | undefined, current = -2, read = -1
+  // Where each scene's heading ends and its text starts, down from the top of the screen
+  let gaps: [number, number][] = []
   const faded: number[] = [], phone = matchMedia('(max-width: 820px)')
 
   function measure() {
@@ -26,7 +28,11 @@ export function makeScroll(opts: { calm: MediaQueryList; onChange: () => void })
     boxes = stops.map(box)
     linkTops = links.map((a) => box(document.querySelector(a.hash)!).top)
     end = document.documentElement.scrollHeight - innerHeight
-    update()
+    gaps = stops.map((s, i) => {
+      const at = (e: string) => s.querySelector(e)!.getBoundingClientRect(), top = at('.pin').top
+      return [i ? at('.head').bottom - top : header.offsetHeight, at('.foot').top - top]
+    })
+    opts.onMeasure(); update()
   }
 
   function update() {
@@ -112,6 +118,7 @@ export function makeScroll(opts: { calm: MediaQueryList; onChange: () => void })
 
   return {
     state, measure, goTo, toTop,
+    get gaps() { return gaps },
     // Moves the glide along. Says whether it's still going
     frame(now: number) { lenis?.raf(now); update(); return Boolean(lenis?.isScrolling) },
     // Stops the page moving behind a menu. The 3D takes a rest too, once it's properly covered

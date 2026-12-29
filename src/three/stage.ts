@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { BUDGET, LAST, SCENES, type SceneKey, type Tier } from '../config'
+import { BUDGET, LAST, REACH, SCENES, type SceneKey, type Tier } from '../config'
 import { BOX, loadTextures, makeBox } from './box'
 import { blueberry, blurredSprite, chip, drip, peach, pineapple, rng } from './fruit'
 import { BOTTOM, RADIUS, makeHero, makeKit, makeSmall, makeStickTexture } from './ice'
@@ -134,7 +134,25 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     renderer.setPixelRatio(sharp * quality)
     renderer.setSize(W, H, false)
     camera.aspect = W / H; camera.updateProjectionMatrix()
+    settle()
   }
+
+  // On tall screens the words go above and below, so fit the ice block into the gap that's
+  // left. gaps is where each scene's heading ends and its text starts, in pixels from the
+  // top. Measuring it beats guessing, since phones lose different amounts to the address bar
+  let gaps: [number, number][] = []
+  const fitted = SCENES.map((s) => ({ ...s.phone })), clear = SCENES.map(() => [-0.42, 0.5])
+  function settle() {
+    SCENES.forEach(({ phone }, i) => {
+      const f = Object.assign(fitted[i], phone), gap = gaps[i]
+      if (!gap) return
+      const [up, down, side] = REACH[i], over = 1 - (2 * (gap[0] + 8)) / H, low = 1 - (2 * (gap[1] - 12)) / H
+      f.z = Math.max(phone.z, (up + down) / (TAN * Math.max(0.2, over - low)), side / (TAN * camera.aspect * 0.96))
+      f.y = clamp(phone.y, low * TAN * f.z + down, Math.max(low * TAN * f.z + down, over * TAN * f.z - up))
+      clear[i] = [low, over]
+    })
+  }
+  const fit = (g: [number, number][]) => { gaps = g; settle() }
 
   // Where the ice block is on screen, so the drag area can sit right on top of it
   const spot = { x: 0, y: 0, w: 0, h: 0 }
@@ -145,11 +163,11 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
 
   // Where the words sit in each scene, in screen halves from the middle: left, right,
   // bottom, top. Fruit shrinks away from here so the text stays easy to read
-  const TEXT: { wide: number[][]; tall: number[][] }[] = [
-    { wide: [[-1, -0.42, -1, -0.45], [0.42, 1, -1, -0.6]], tall: [[-1, 1, -1, -0.5]] },
-    { wide: [[-1, -0.3, 0.15, 0.85], [0.36, 1, -0.95, 0]], tall: [[-1, 1, 0.5, 0.95], [-1, 1, -1, -0.42]] },
-    { wide: [[-1, -0.36, -0.95, -0.2], [0.32, 1, 0.1, 0.9]], tall: [[-1, 1, 0.5, 0.95], [-1, 1, -1, -0.42]] },
-    { wide: [[-0.7, 0.7, 0.5, 0.95], [-1, 1, -1, -0.6]], tall: [[-1, 1, 0.45, 0.95], [-1, 1, -1, -0.42]] },
+  const TEXT: number[][][] = [
+    [[-1, -0.42, -1, -0.45], [0.42, 1, -1, -0.6]],
+    [[-1, -0.3, 0.15, 0.85], [0.36, 1, -0.95, 0]],
+    [[-1, -0.36, -0.95, -0.2], [0.32, 1, 0.1, 0.9]],
+    [[-0.7, 0.7, 0.5, 0.95], [-1, 1, -1, -0.6]],
   ]
 
   function render(v: View) {
@@ -160,9 +178,8 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     const seg = clamp(Math.floor(t), 0, LAST - 1)
     const e = smootherstep(clamp(t - seg, 0, 1), 0.08, 0.92)
     const A = SCENES[seg], B = SCENES[seg + 1]
-    // Little phones lose more of the screen to text, so step back
-    const squeeze = tall ? 1 - smoothstep(H, 540, 780) : 0
-    const pose = (n: 'x' | 'y' | 'z') => (tall ? lerp(A.phone[n], B.phone[n], e) + squeeze * { x: 0, y: 0.1, z: 2.2 }[n] : lerp(A[n], B[n], e))
+    const FA = fitted[seg], FB = fitted[seg + 1]
+    const pose = (n: 'x' | 'y' | 'z') => (tall ? lerp(FA[n], FB[n], e) : lerp(A[n], B[n], e))
     const at = (n: keyof Pick<SceneKey, 'rx' | 'ry' | 'rz'>) => lerp(A[n], B[n], e)
     const during = (c: number, w: number) => smoothstep(t, c - w, c - w * 0.35) * (1 - smoothstep(t, c + w * 0.35, c + w))
     const storm = during(2, 0.9), gale = storm * smoothstep(v.wind, 0.6, 2)
@@ -215,7 +232,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     const boxed = smootherstep(b, 0.44, 0.94), arrive = smootherstep(b, 0.24, 0.68)
     box.group.visible = arrive > 0.001
     if (box.group.visible) {
-      const P = SCENES[LAST], home = tall ? P.phone : P, size = tall ? 0.8 : 0.86
+      const P = SCENES[LAST], home = tall ? fitted[LAST] : P, size = tall ? 0.8 : 0.86
       const shut = smoothstep(v.shut, 0, 1), opened = smoothstep(b, 0.42, 0.7) * (1 - smoothstep(shut, 0.45, 1))
       box.group.position.set(home.x, home.y - 4.6 * (1 - spring(arrive)) + Math.sin(time * 0.8) * 0.02 + shut * 0.4 + Math.sin(time * 41) * 0.04 * jolt, 0)
       box.group.rotation.set(0.34 - py * 0.05, P.ry + px * 0.16 + v.spin - (1 - arrive) * 2.4, Math.sin(time * 33) * 0.05 * jolt)
@@ -271,7 +288,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     spot.h = ((inBox ? 2.6 : 3) / (2 * TAN * camera.position.z)) * H; spot.w = spot.h * (inBox ? 0.95 : lerp(0.36, 0.6, loose))
 
     // The funnel. Everything in it goes round at its own height, faster lower down
-    const near01 = clamp(1 - Math.abs(t - Math.round(t)) / 0.42, 0, 1), here = TEXT[clamp(Math.round(t), 0, LAST)][tall ? 'tall' : 'wide'], show = smoothstep(near01, 0, 0.6)
+    const near01 = clamp(1 - Math.abs(t - Math.round(t)) / 0.42, 0, 1), which = clamp(Math.round(t), 0, LAST), here = tall ? [[-1, 1, clear[which][1], 1], [-1, 1, -1, clear[which][0]]] : TEXT[which], show = smoothstep(near01, 0, 0.6)
     const halfW = TAN * camera.aspect, wide = tall ? 0.6 : 1
     const spread = wide * (1.12 + 0.3 * during(1, 0.7) - 0.16 * storm + 0.45 * smoothstep(t, LAST - 0.6, LAST)), tallness = lerp(2.5, 2.05, storm)
     q2.setFromEuler(eu.set(at('rx') * 0.9, 0, at('rz') * 1.4))
@@ -348,5 +365,5 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
   }
 
   resize()
-  return { render, warm, resize, dispose, spot }
+  return { render, warm, resize, fit, dispose, spot }
 }

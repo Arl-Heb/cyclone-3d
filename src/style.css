@@ -206,11 +206,13 @@ html.menu-open { overflow: hidden; }
 .one { background: #37b4f0; margin-right: -7vw; padding-right: 9vw; }
 .many { background: #b52c66; color: #fff; padding-left: 9vw; clip-path: polygon(7vw 0, 100% 0, 100% 100%, 0 100%); }
 
+/* squarer screens leave less room beside the ropes */
+@media (min-aspect-ratio: 85/100) and (max-aspect-ratio: 3/2) { #unwind h2 { font-size: 3.9vw; } }
 /* tall screens: heading along the top, everything else along the bottom, ice block in between */
 @media (max-aspect-ratio: 85/100) {
   .pin, .flip .pin { grid-template-columns: 1fr; padding: 84px var(--gut) max(26px, 4svh); }
   .head, .flip .head, .centre .head { grid-area: 1 / 1; align-self: start; justify-self: center; text-align: center; }
-  .foot, .hero .foot, .flip .foot, .centre .foot { grid-area: 2 / 1; width: 100%; display: grid; gap: 16px; justify-items: center; justify-self: stretch; text-align: center; }
+  .foot, .hero .foot, .flip .foot, .centre .foot { grid-area: 2 / 1; width: 100%; display: grid; gap: 16px; justify-items: center; justify-content: normal; justify-self: stretch; text-align: center; }
   .lead, .hero .lead, .centre .lead { max-width: 22em; }
   h2 { font-size: clamp(38px, 12.4vw, 104px); } h2 br { display: none; }
   .stop h2 { font-size: calc((100vw - 2 * var(--gut)) / 10.8); }

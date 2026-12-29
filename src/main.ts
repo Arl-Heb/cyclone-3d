@@ -24,7 +24,7 @@ let quality = new Quality(BUDGET.steps)
 const poke = () => { dirty = true; wake() }
 
 makeLetters()
-const scroll = makeScroll({ calm, onChange: poke })
+const scroll = makeScroll({ calm, onChange: poke, onMeasure: () => { if (stage) { stage.fit(scroll.gaps); poke() } } })
 const explore = makeExplore(calm, poke)
 makeMenu(scroll)
 t = lead = scroll.state.t
@@ -124,7 +124,7 @@ async function start() {
         void start()
       }, 700)
     })
-    stage = s; quality = new Quality(BUDGET.steps); t = lead = scroll.state.t
+    s.fit(scroll.gaps); stage = s; quality = new Quality(BUDGET.steps); t = lead = scroll.state.t
     s.render({ t, time, px: 0, py: 0, ...explore.live })
     root.classList.remove('flat'); root.classList.add('live')
     scroll.measure(); poke()
