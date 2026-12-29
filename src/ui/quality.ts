@@ -8,17 +8,18 @@ export function pickTier(): Tier | 'none' {
   if (forced === 'high' || forced === 'low' || forced === 'none') return forced
   const gl = document.createElement('canvas').getContext('webgl2')
   if (!gl) return 'none'
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8, cores = navigator.hardwareConcurrency ?? 8
   // Browsers only allow so many of these at once, so give it straight back when done
   const done = () => gl.getExtension('WEBGL_lose_context')?.loseContext()
-  // Small screens get the light version whatever card they have, so no need to ask
-  if (matchMedia(SMALL).matches) { done(); return 'low' }
+  // Phones all get the full version, apart from really old or basic ones. If one struggles,
+  // Quality below turns the resolution down
+  if (matchMedia(SMALL).matches) { done(); return memory < 4 || cores <= 4 ? 'low' : 'high' }
   const info = gl.getExtension('WEBGL_debug_renderer_info')
   const card = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
   const textures = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number
   done()
-  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8
   const weak = /swiftshader|llvmpipe|software|basic render|mali|adreno|powervr|apple a\d/i.test(card)
-  return weak || memory <= 4 || (navigator.hardwareConcurrency ?? 8) <= 4 || textures < 8192 ? 'low' : 'high'
+  return weak || memory <= 4 || cores <= 4 || textures < 8192 ? 'low' : 'high'
 }
 
 // Watches how long frames take and says when to change the resolution. It's

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { BUDGET, LAST, REACH, SCENES, type SceneKey, type Tier } from '../config'
+import { BUDGET, LAST, REACH, SCENES, SMALL, type SceneKey, type Tier } from '../config'
 import { BOX, loadTextures, makeBox } from './box'
 import { blueberry, blurredSprite, chip, drip, peach, pineapple, rng } from './fruit'
 import { BOTTOM, RADIUS, makeHero, makeKit, makeSmall, makeStickTexture } from './ice'
@@ -41,7 +41,7 @@ export type Stage = Awaited<ReturnType<typeof createStage>>
 export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier; cutout?: boolean; onProgress?: (k: number) => void }) {
   // cutout leaves out the sky and the fruit, for making the pictures on the other pages
   const { tier, cutout = false } = opts, high = tier === 'high'
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: cutout, antialias: devicePixelRatio < 2 || !high, powerPreference: 'high-performance' })
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: cutout, antialias: true, powerPreference: 'high-performance' })
   renderer.toneMapping = THREE.NeutralToneMapping
   renderer.toneMappingExposure = 1.02
   renderer.shadowMap.enabled = high
@@ -61,7 +61,10 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
   scene.add(sky.mesh)
 
   // The main ice block, with the headline wound round it and streaks of wind for the storm
-  const kit = makeKit(grain, stickTex, tier)
+  // Small things on a small screen don't need as many triangles, they'd be tinier than a pixel.
+  // Pineapple keeps all of them or it loses its ridges, but skips its shadow
+  const phone = matchMedia(SMALL).matches, bits: Tier = phone ? 'low' : tier
+  const kit = makeKit(grain, stickTex, tier, bits)
   const hero = makeHero(kit, grain, tier), holder = new THREE.Group(), swirl = makeSwirl(tier), ribbon = makeRibbon('TWIST IT UP', tier)
   holder.add(hero.group, swirl.mesh, ribbon.mesh)
   scene.add(holder)
@@ -90,7 +93,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
   // calm is how many are always about, and gusty is how many more the storm brings
   const layer = (kind: Kind, geo: THREE.BufferGeometry, mat: THREE.Material, calm: number, gusty: number, size: [number, number]) => {
     const n = calm + gusty, mesh = new THREE.InstancedMesh(geo, mat, n)
-    mesh.frustumCulled = false; mesh.castShadow = high && kind !== 'ice'; mesh.receiveShadow = high
+    mesh.frustumCulled = false; mesh.castShadow = high && kind !== 'ice' && !(phone && kind === 'pineapple'); mesh.receiveShadow = high
     const seeds = Array.from({ length: n }, (_, i) => {
       const g = between(0.86, 1.1)
       // No two are quite the same shade
@@ -100,8 +103,9 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
     scene.add(mesh)
     return { mesh, seeds, calm }
   }
-  const k = high ? 1 : 0.6, some = (n: number) => Math.max(1, Math.round(n * k))
-  const slices = [1, 2].map((i) => peach(tier, i)), ring = pineapple(tier), wedge = pineapple(tier, 0.24), berry = blueberry(tier)
+  // Tall screens are narrow, so the same amount of fruit would bury the ice block
+  const k = !high ? 0.6 : innerWidth < innerHeight * 0.85 ? 0.72 : 1, some = (n: number) => Math.max(1, Math.round(n * k))
+  const slices = [1, 2].map((i) => peach(bits, i)), ring = pineapple(tier), wedge = pineapple(tier, 0.24), berry = blueberry(bits)
   const layers = [
     ...slices.map((g) => layer('peach', g, flesh, some(4), some(9), [0.7, 1.05])),
     layer('pineapple', ring, flesh, some(4), some(8), [0.7, 1]),
@@ -112,7 +116,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
 
   // Drips off the bottom as it melts
   const juicy = new THREE.MeshPhysicalMaterial({ roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.1 })
-  const drips = new THREE.InstancedMesh(drip(tier), juicy, 9)
+  const drips = new THREE.InstancedMesh(drip(bits), juicy, 9)
   const ICE = ['#dc0d24', '#9bd419'].map((c) => new THREE.Color(c))
   const dripSeeds = Array.from({ length: drips.count }, (_, i) => { drips.setColorAt(i, ICE[i % 2]); return { a: i * 2.4, p: pr(), v: 0.16 + pr() * 0.12, s: 0.7 + pr() * 0.6 } })
   drips.frustumCulled = false
@@ -350,7 +354,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
 
   // Hands all the graphics memory back
   const dispose = () => {
-    const bin = new Set<{ dispose(): void }>([env, grain, stickTex, ribbon.map, ...Object.values(tex), ...softTex])
+    const bin = new Set<{ dispose(): void }>([env, ...hero.maps, grain, stickTex, ribbon.map, ...Object.values(tex), ...softTex])
     scene.traverse((o) => {
       if (o instanceof THREE.InstancedMesh || o instanceof THREE.Light) bin.add(o)
       if (!(o instanceof THREE.Mesh)) return

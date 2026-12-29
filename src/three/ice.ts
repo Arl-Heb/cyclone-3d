@@ -68,14 +68,15 @@ const SHARED = `
                mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
   }
   float turns(vec3 q){ return (q.y / ${n1(PITCH)} + atan(q.x, q.z) / ${n1(TAU)}) * 2.0; }`
+
 export type Kit = ReturnType<typeof makeKit>
 
 // The shapes and materials, made once so every ice block can share them
-export function makeKit(grain: THREE.Texture, stickTex: THREE.Texture, tier: Tier) {
+export function makeKit(grain: THREE.Texture, stickTex: THREE.Texture, tier: Tier, bits: Tier) {
   const high = tier === 'high'
   const frost = { roughness: 0.5, clearcoat: 0.32, clearcoatRoughness: 0.36, envMapIntensity: 0.62 }
-  const skin = (close: boolean) => {
-    const m = new THREE.MeshPhysicalMaterial({ color: '#ffffff', ...frost, ...(close ? { bumpMap: grain, bumpScale: high ? 2.6 : 2.2, roughnessMap: grain } : {}) })
+  const skin = () => {
+    const m = new THREE.MeshPhysicalMaterial({ color: '#ffffff', ...frost, bumpMap: grain, bumpScale: 2.6, roughnessMap: grain })
     m.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;')
       sh.fragmentShader = sh.fragmentShader
@@ -96,7 +97,7 @@ export function makeKit(grain: THREE.Texture, stickTex: THREE.Texture, tier: Tie
           // A thin breath of frost, patchy like it is straight out of the freezer
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.86, 0.80), smoothstep(0.45, 0.95, soft(vP * vec3(9.0, 14.0, 9.0) + 7.0)) * 0.1 * (1.0 - flatEnd * mid));
           // Tiny specks of it too
-          ${close ? 'float speck = smoothstep(0.93, 1.0, soft(vP * 95.0)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), speck * 0.4);' : ''}`)
+          float speck = smoothstep(0.93, 1.0, soft(vP * 95.0)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), speck * 0.4);`)
         // Light gets into ice and glows back out, most of all round the edges
         .replace('#include <opaque_fragment>', `
           float facing = clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0);
@@ -107,6 +108,7 @@ export function makeKit(grain: THREE.Texture, stickTex: THREE.Texture, tier: Tie
     }
     return m
   }
+
   // The stick: a long slot shape with softened edges
   const hw = 0.098, outline = new THREE.Shape()
   outline.moveTo(-hw, 0.3); outline.lineTo(-hw, -1.42)
@@ -117,21 +119,21 @@ export function makeKit(grain: THREE.Texture, stickTex: THREE.Texture, tier: Tie
   for (let i = 0; i < sp.count; i++) su.setXY(i, (sp.getX(i) + hw) / (hw * 2), (sp.getY(i) + 1.52) / 1.92)
 
   return {
-    geo: { skin: makeSkin(high ? 300 : 210, high ? 96 : 64), small: makeSkin(high ? 190 : 130, high ? 56 : 36), stick: stickGeo },
-    mat: { main: skin(true), small: skin(false), stick: new THREE.MeshPhysicalMaterial({ map: stickTex, roughness: 0.68, envMapIntensity: 0.75 }) },
+    geo: { skin: makeSkin(high ? 300 : 210, high ? 96 : 64), small: bits === 'high' ? makeSkin(190, 56) : makeSkin(130, 36), stick: stickGeo },
+    mat: { ice: skin(), stick: new THREE.MeshPhysicalMaterial({ map: stickTex, roughness: 0.68, envMapIntensity: 0.75 }) },
   }
 }
 
 // The main one, which comes undone
 export function makeHero(kit: Kit, grain: THREE.Texture, tier: Tier) {
   const group = new THREE.Group()
-  const skin = new THREE.Mesh(kit.geo.skin, kit.mat.main), stick = new THREE.Mesh(kit.geo.stick, kit.mat.stick)
+  const skin = new THREE.Mesh(kit.geo.skin, kit.mat.ice), stick = new THREE.Mesh(kit.geo.stick, kit.mat.stick)
   skin.castShadow = stick.castShadow = true
   skin.receiveShadow = stick.receiveShadow = true
   const ropes = makeRopes(grain, tier)
   group.add(skin, stick, ropes.group)
   return {
-    group,
+    group, maps: ropes.maps,
     // 0 is wound up tight, 1 is completely undone. Swaps the solid skin for the loose ropes
     unwind(k: number, time: number) {
       ropes.update(k, time)
@@ -142,7 +144,7 @@ export function makeHero(kit: Kit, grain: THREE.Texture, tier: Tier) {
 
 // A lighter one for the box and the row at the end
 export function makeSmall(kit: Kit) {
-  const group = new THREE.Group(), skin = new THREE.Mesh(kit.geo.small, kit.mat.small), stick = new THREE.Mesh(kit.geo.stick, kit.mat.stick)
+  const group = new THREE.Group(), skin = new THREE.Mesh(kit.geo.small, kit.mat.ice), stick = new THREE.Mesh(kit.geo.stick, kit.mat.stick)
   skin.castShadow = true; skin.receiveShadow = true
   group.add(skin, stick)
   return group
@@ -191,8 +193,18 @@ export function makeRopes(grain: THREE.Texture, tier: Tier) {
   geo.setAttribute('side', new THREE.Float32BufferAttribute(side, 1))
   geo.setIndex(idx)
   const open = { value: 0 }, time = { value: 0 }
-  const mat = new THREE.MeshPhysicalMaterial({ roughness: 0.48, clearcoat: 0.36, clearcoatRoughness: 0.34, envMapIntensity: 0.65, side: THREE.DoubleSide })
-  mat.onBeforeCompile = (sh) => {
+  // The same icy bumps as the outside, repeated along the length so they don't stretch
+  const bumps = (x: number, y: number) => { const t = grain.clone(); t.repeat.set(x, y); t.needsUpdate = true; return t }
+  const icy = bumps(20, 1), icyCore = bumps(2, 4)
+  const mat = new THREE.MeshPhysicalMaterial({ roughness: 0.6, bumpMap: icy, bumpScale: 2.4, roughnessMap: icy, clearcoat: 0.36, clearcoatRoughness: 0.34, envMapIntensity: 0.65, side: THREE.DoubleSide })
+  const FRAME = `
+        vec3 rp = path(uv.x), along = normalize(path(uv.x + 0.0012) - path(uv.x - 0.0012));
+        vec3 outw = normalize(vec3(rp.x, 0.0, rp.z)); outw = normalize(outw - along * dot(outw, along));
+        vec3 up2 = cross(along, outw); float c = uv.y * ${n1(TAU)};
+        vec2 sec = vec2(cos(c), sin(c)), shape = sign(sec) * pow(abs(sec), vec2(0.78));
+        vec3 objectNormal = normalize(outw * sec.x + up2 * sec.y);`
+  // Bends the plain strip into two ropes. Shadows need bending the same way
+  const bend = (sh: THREE.WebGLProgramParametersWithUniforms, shadow = false) => {
     sh.uniforms.open = open; sh.uniforms.time = time
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
@@ -205,38 +217,39 @@ export function makeRopes(grain: THREE.Texture, tier: Tier) {
           float r = ${n1((CORE + RADIUS + BULGE) / 2)} + o * (mix(0.2, 0.5, side) + 0.05 * sin(s * 7.0 + time * 1.1 + side * 2.0));
           return vec3(sin(a) * r, mid + (y - mid) * (1.0 + 0.26 * open) + (side - 0.5) * 0.16 * o + o * 0.03 * sin(time * 0.9 + s * 9.0), cos(a) * r);
         }`)
-      .replace('#include <beginnormal_vertex>', `
-        vec3 rp = path(uv.x), along = normalize(path(uv.x + 0.0012) - path(uv.x - 0.0012));
-        vec3 outw = normalize(vec3(rp.x, 0.0, rp.z)); outw = normalize(outw - along * dot(outw, along));
-        vec3 up2 = cross(along, outw); float c = uv.y * ${n1(TAU)};
-        vec2 sec = vec2(cos(c), sin(c)), shape = sign(sec) * pow(abs(sec), vec2(0.78));
-        vec3 objectNormal = normalize(outw * sec.x + up2 * sec.y);`)
-      .replace('#include <begin_vertex>', `
+      .replace('#include <beginnormal_vertex>', shadow ? '' : FRAME)
+      .replace('#include <begin_vertex>', `${shadow ? FRAME : ''}
         float thick = sqrt(max(0.0, 1.0 - pow(abs(uv.x * 2.0 - 1.0), 60.0)));
         vec3 transformed = rp + (outw * shape.x * ${n1((RADIUS + BULGE - CORE) / 2)} + up2 * shape.y * ${n1(PITCH / 4)}) * thick;
-        vP = vec3(uv.x * 15.0 + side * 9.0, shape * 0.1); vSide = side;`)
+        vP = vec3(uv.x * 15.0 + side * 9.0, shape * 0.4); vSide = side;`)
+  }
+  const depth = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide })
+  depth.onBeforeCompile = (sh) => bend(sh, true)
+  mat.onBeforeCompile = (sh) => {
+    bend(sh)
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${SHARED}\nvarying float vSide;`)
       .replace('#include <color_fragment>', `
         float cloud = soft(vP * 7.0);
         diffuseColor.rgb = mix(mix(vec3(0.27, 0.62, 0.03), vec3(0.50, 0.50, 0.03), cloud * 0.8), mix(vec3(0.40, 0.004, 0.022), vec3(0.64, 0.008, 0.035), cloud), step(0.5, vSide));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.86, 0.80), smoothstep(0.45, 1.0, soft(vP * 11.0 + 7.0)) * 0.05);`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.86, 0.80), smoothstep(0.45, 1.0, soft(vP * 11.0 + 7.0)) * 0.08);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), smoothstep(0.93, 1.0, soft(vP * 95.0)) * 0.4);`)
       .replace('#include <opaque_fragment>', `
         float facing = clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0);
         outgoingLight += diffuseColor.rgb * (0.2 + 0.34 * pow(1.0 - facing, 2.0)) + vec3(0.9, 0.95, 1.0) * pow(1.0 - facing, 4.0) * 0.1;
         #include <opaque_fragment>`)
   }
   const ropes = new THREE.Mesh(geo, mat)
-  ropes.frustumCulled = false; ropes.receiveShadow = tier === 'high'
+  ropes.frustumCulled = false; ropes.castShadow = ropes.receiveShadow = tier === 'high'; ropes.customDepthMaterial = depth
   // The peach middle they were wrapped round
   const shape: THREE.Vector2[] = [new THREE.Vector2(0.0001, BOTTOM + 0.01)]
   for (let i = 0; i <= 6; i++) { const b = (i / 6) * (Math.PI / 2); shape.push(new THREE.Vector2(CORE - 0.05 + Math.sin(b) * 0.05, BOTTOM + 0.06 - Math.cos(b) * 0.05)) }
   for (let i = 1; i < 30; i++) shape.push(new THREE.Vector2(CORE + 0.006 * Math.sin(i * 2.6), lerp(BOTTOM + 0.06, TOP - 0.06, i / 30)))
   for (let i = 6; i >= 0; i--) { const b = (i / 6) * (Math.PI / 2); shape.push(new THREE.Vector2(CORE - 0.05 + Math.sin(b) * 0.05, TOP - 0.06 + Math.cos(b) * 0.05)) }
   shape.push(new THREE.Vector2(0.0001, TOP - 0.01))
-  const coreMat = new THREE.MeshPhysicalMaterial({ color: '#ff9d78', roughness: 0.55, bumpMap: grain, bumpScale: 1.6, clearcoat: 0.3, clearcoatRoughness: 0.4, envMapIntensity: 0.6, emissive: '#ff8a5e', emissiveIntensity: 0.18 })
+  const coreMat = new THREE.MeshPhysicalMaterial({ color: '#ff9d78', roughness: 0.62, bumpMap: icyCore, bumpScale: 3, roughnessMap: icyCore, clearcoat: 0.3, clearcoatRoughness: 0.4, envMapIntensity: 0.6, emissive: '#ff8a5e', emissiveIntensity: 0.18 })
   const core = new THREE.Mesh(new THREE.LatheGeometry(shape, 40), coreMat)
-  core.castShadow = true
+  core.castShadow = core.receiveShadow = true
   const group = new THREE.Group(); group.add(ropes, core); group.visible = false
-  return { group, update(k: number, t: number) { group.visible = k > 0.001; open.value = k; time.value = t } }
+  return { group, maps: [icy, icyCore, depth], update(k: number, t: number) { group.visible = k > 0.001; open.value = k; time.value = t } }
 }

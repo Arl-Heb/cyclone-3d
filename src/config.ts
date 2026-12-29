@@ -22,18 +22,18 @@ export const LAST = SCENES.length - 1
 // sideways. Tall screens use it to fit everything between the heading and the text
 export const REACH: readonly [number, number, number][] = [[1.92, 1.46, 1.15], [1.76, 1.46, 1.24], [1.52, 1.4, 1.2], [1.98, 0.86, 1.33]]
 
-// 'high' gets real shadows and more of everything. 'low' is tuned for phones
+// 'high' gets real shadows and more of everything. 'low' is for old phones and weak computers
 export type Tier = 'high' | 'low'
 
-// Screens that always get the light version. The build uses this too, so phones can
+// Phone sized screens. The build uses this too, so phones can
 // start downloading the box pictures before any code has run
 export const SMALL = '(max-width: 699.98px), (max-height: 699.98px), (pointer: coarse) and (max-width: 1099.98px)'
 
 export const BUDGET = {
   // The canvas never draws more pixels than this, whatever the screen size. Going
   // past it is barely visible but costs a lot on big or very sharp screens
-  pixels: { high: 3_000_000, low: 1_900_000 },
-  density: { high: 2, low: 2 },
+  pixels: { high: 3_000_000, low: 2_400_000 },
+  density: { high: 3, low: 3 },
   // Resolution steps the site moves through when a device struggles or recovers
   steps: [1, 0.87, 0.74, 0.62],
   // Give up on the 3D after this long and show the still picture

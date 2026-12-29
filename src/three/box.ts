@@ -42,13 +42,15 @@ export function makeBox(tex: Textures) {
   const l = panel(d, h, side); l.position.set(-w / 2, 0, 0); l.rotation.y = -Math.PI / 2
   const r = panel(d, h, side); r.position.set(w / 2, 0, 0); r.rotation.y = Math.PI / 2
   const base = panel(w, d, plain); base.position.set(0, -h / 2, 0); base.rotation.x = Math.PI / 2
+  // The light's at the front left, so nothing ever lands in these ones' shadows
+  for (const m of [b, r, base]) m.castShadow = false
   group.add(f, b, l, r, base)
 
   // The lid turns on its back edge. Its print reads from behind, same as the real one
   const lid = new THREE.Group(), sheet = panel(w, d, top)
   sheet.rotation.set(-Math.PI / 2, 0, Math.PI); sheet.position.set(0, 0, d / 2)
   const tuckHinge = new THREE.Group(), tuck = panel(w * 0.97, 0.2, plain)
-  tuck.position.set(0, -0.1, 0); tuckHinge.position.set(0, 0, d); tuckHinge.add(tuck)
+  tuck.position.set(0, -0.1, 0); tuckHinge.position.set(0, 0, d); tuckHinge.add(tuck); tuck.castShadow = false
   lid.add(sheet, tuckHinge)
   lid.position.set(0, h / 2 + T / 2, -d / 2)
   const flap = (dir: 1 | -1) => {

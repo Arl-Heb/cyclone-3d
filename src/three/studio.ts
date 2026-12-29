@@ -51,7 +51,7 @@ export function makeLights(tier: Tier) {
 // Tiny bumps shared by anything that shouldn't look factory perfect, like
 // the ice and the fruit. Red is the bumps, green is how rough it is
 export function makeGrain(seed = 3) {
-  const S = 128, cells = [4, 9, 23], data = new Uint8Array(S * S * 4)
+  const S = 256, cells = [4, 9, 23, 61], data = new Uint8Array(S * S * 4)
   let n = seed
   const rand = () => { n = (Math.imul(n, 1664525) + 1013904223) | 0; return (n >>> 0) / 4294967296 }
   const grids = cells.map((c) => Float32Array.from({ length: c * c }, rand))
@@ -62,7 +62,7 @@ export function makeGrain(seed = 3) {
       const u = (x / S) * c, w = (y / S) * c, x0 = Math.floor(u), y0 = Math.floor(w)
       const fx = THREE.MathUtils.smoothstep(u - x0, 0, 1), fy = THREE.MathUtils.smoothstep(w - y0, 0, 1)
       const g = (a: number, b: number) => grids[k][(b % c) * c + (a % c)]
-      v += THREE.MathUtils.lerp(THREE.MathUtils.lerp(g(x0, y0), g(x0 + 1, y0), fx), THREE.MathUtils.lerp(g(x0, y0 + 1), g(x0 + 1, y0 + 1), fx), fy) * [0.5, 0.32, 0.18][k]
+      v += THREE.MathUtils.lerp(THREE.MathUtils.lerp(g(x0, y0), g(x0 + 1, y0), fx), THREE.MathUtils.lerp(g(x0, y0 + 1), g(x0 + 1, y0 + 1), fx), fy) * [0.46, 0.29, 0.16, 0.09][k]
     })
     const i = (y * S + x) * 4
     data[i] = v * 255; data[i + 1] = 90 + v * 165; data[i + 2] = 0; data[i + 3] = 255
